@@ -39,7 +39,10 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     const signUpNewUser = async (email: string, password: string) => {
         const { data, error } = await supabase.auth.signUp({
             email,
-            password
+            password,
+            options: {
+                emailRedirectTo: "http://localhost:5173/dashboard",
+            },
         });
 
         if (error) {
