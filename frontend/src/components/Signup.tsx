@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { UserAuth } from '../context/AuthContext';
 
@@ -8,9 +8,8 @@ const Signup = () => {
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
-    const { session, signUpNewUser } = UserAuth();
+    const { signUpNewUser } = UserAuth();
     const navigate = useNavigate();
-    console.log(email, password);
 
     const handleSignup = async () => {
         setLoading(true);
