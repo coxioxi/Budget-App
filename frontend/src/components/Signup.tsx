@@ -5,6 +5,7 @@ import { UserAuth } from '../context/AuthContext';
 const Signup = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -15,11 +16,12 @@ const Signup = () => {
         setLoading(true);
 
         try {
-            const result = await signUpNewUser(email, password);
-
+            const result = await signUpNewUser(email, password, confirmPassword);
+            
             if (result.success) {
                 navigate("/verify-email");
             }
+            
         } catch (error) {
             setError("An error occurred while signing up.");
         } finally {
@@ -35,6 +37,7 @@ const Signup = () => {
                 <div className="flex flex-col">
                     <input onChange={(e) => setEmail(e.target.value)} className="mt-6 rounded-md border border-gray-400 bg-gray-800 p-3 text-white" type="email" placeholder="Email" />
                     <input onChange={(e) => setPassword(e.target.value)} className="p-3 mt-6 rounded-md border border-gray-400 bg-gray-800 p-3 text-white" type="password" placeholder="Password" />
+                    <input onChange={(e) => setConfirmPassword(e.target.value)} className="p-3 mt-6 rounded-md border border-gray-400 bg-gray-800 p-3 text-white" type="password" placeholder="Confirm Password" />
                     <button className="mt-6 w-full rounded-md bg-blue-500 text-white px-4" type="submit" disabled={loading}>
                         Sign up
                     </button>

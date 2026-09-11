@@ -8,7 +8,8 @@ type AuthContextType = {
 
     signUpNewUser: (
         email: string,
-        password: string
+        password: string,
+        passwordConfirm: string
     ) => Promise<{
         success: boolean;
         data?: any;
@@ -36,7 +37,11 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     const [session, setSession] = useState<Session | null>(null);
 
     // Sign up
-    const signUpNewUser = async (email: string, password: string) => {
+    const signUpNewUser = async (email: string, password: string, passwordConfirm: string) => {
+        if (password !== passwordConfirm) {
+            return { success: false, error: "Passwords do not match." };
+        }
+
         const { data, error } = await supabase.auth.signUp({
             email,
             password,
