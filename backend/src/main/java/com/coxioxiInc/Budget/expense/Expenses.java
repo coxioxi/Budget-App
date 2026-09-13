@@ -1,5 +1,6 @@
 package com.coxioxiInc.Budget.expense;
 
+import com.coxioxiInc.Budget.category.Category;
 import com.coxioxiInc.Budget.user.User;
 import jakarta.persistence.*;
 
