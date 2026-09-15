@@ -25,6 +25,8 @@ public class Budget {
 
     private BigDecimal amountLimit;
 
+    private String name;
+
     private LocalDateTime startDate;
     private LocalDateTime endDate;
 }
