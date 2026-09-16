@@ -22,6 +22,9 @@ public class UserController {
     public User creatUser (@RequestBody CreateUserRequest request, Authentication authentication){
         UUID userId = UUID.fromString(authentication.getName());
 
+        System.out.println("Received request to create user");
+        System.out.println("User UUID: " + userId);
+
         return userService.addNewUser(request, userId);
     }
 

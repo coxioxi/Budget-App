@@ -16,6 +16,9 @@ public class UserService {
 
         user.setId(userId);
         user.setUserName(request.getName());
+
+        System.out.println(user.getUserName() +" : "+ user.getId());
+
         return userRepository.save(user);
     }
 }
