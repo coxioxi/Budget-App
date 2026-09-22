@@ -1,6 +1,5 @@
-package com.coxioxiInc.Budget.category;
+package com.coxioxiInc.Budget.entities;
 
-import com.coxioxiInc.Budget.user.User;
 import jakarta.persistence.*;
 
 import java.util.UUID;
@@ -13,9 +12,8 @@ public class Category {
     @GeneratedValue
     private UUID id;
 
-    @ManyToOne
-    @JoinColumn(name="userId", nullable = false)
-    private User user;
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
 
     private String name;
 }

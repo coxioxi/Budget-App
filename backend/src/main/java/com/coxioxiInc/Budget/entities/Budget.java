@@ -1,7 +1,5 @@
-package com.coxioxiInc.Budget.budget;
+package com.coxioxiInc.Budget.entities;
 
-import com.coxioxiInc.Budget.category.Category;
-import com.coxioxiInc.Budget.user.User;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -15,9 +13,8 @@ public class Budget {
     @GeneratedValue
     private UUID id;
 
-    @ManyToOne
-    @JoinColumn(name="userId", nullable = false)
-    private User user;
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
 
     @ManyToOne
     @JoinColumn(name="categoryId", nullable = false)
