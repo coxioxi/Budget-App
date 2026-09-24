@@ -8,8 +8,4 @@ import java.util.List;
 import java.util.UUID;
 
 @Repository
-public interface BudgetRepository extends JpaRepository<Budget, UUID> {
-
-    List<Budget> findByUserId(UUID userId);
-
-}
+public interface BudgetRepository extends JpaRepository<Budget, UUID> {List<Budget> findByUserId(UUID userId);}

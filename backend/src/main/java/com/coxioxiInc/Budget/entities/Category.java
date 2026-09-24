@@ -16,4 +16,20 @@ public class Category {
     private UUID userId;
 
     private String name;
+
+    public void setUserId(UUID userId) {
+        this.userId = userId;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public UUID getUserId() {
+        return userId;
+    }
+
+    public String getName() {
+        return name;
+    }
 }
