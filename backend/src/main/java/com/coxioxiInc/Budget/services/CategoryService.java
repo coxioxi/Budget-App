@@ -22,4 +22,12 @@ public class CategoryService {
 
         return repository.save(category);
     }
+
+    public void deleteCategory(UUID categoryId, UUID userId) {
+        int deleted = repository.deleteByIdAndUserId(categoryId, userId);
+
+        if(deleted == 0) {
+            throw new RuntimeException("Category not found");
+        }
+    }
 }
