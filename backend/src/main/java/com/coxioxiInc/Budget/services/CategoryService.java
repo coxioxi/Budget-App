@@ -1,20 +1,21 @@
 package com.coxioxiInc.Budget.services;
 
-import com.coxioxiInc.Budget.dtos.CreateCategoryRequest;
-import com.coxioxiInc.Budget.entities.Category;
+import com.coxioxiInc.Budget.dtos.SaveCategoryRequest;
+import com.coxioxiInc.Budget.model.Category;
 import com.coxioxiInc.Budget.repositories.CategoryRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
 public class CategoryService {
 
-    private final CategoryRepository repository;
+    @Autowired
+    private CategoryRepository repository;
 
-    public CategoryService(CategoryRepository repository) {this.repository = repository;}
-
-    public Category createUserCategory(UUID userId, CreateCategoryRequest request) {
+    public Category createUserCategory(UUID userId, SaveCategoryRequest request) {
         Category category = new Category();
 
         category.setUserId(userId);
@@ -24,10 +25,22 @@ public class CategoryService {
     }
 
     public void deleteCategory(UUID categoryId, UUID userId) {
-        int deleted = repository.deleteByIdAndUserId(categoryId, userId);
+        repository.deleteByIdAndUserId(categoryId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
+    }
 
-        if(deleted == 0) {
-            throw new RuntimeException("Category not found");
-        }
+    public void updateCategory(UUID categoryId, UUID userId, SaveCategoryRequest request) {
+        Category category = repository.findByIdAndUserId(categoryId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
+
+        category.setName(request.getName());
+
+        repository.save(category);
+    }
+
+    public List<Category> getAllCategories(UUID userId) {
+        return repository.findAllByUserId(userId);
+    }
+
+    public Category getCategory(UUID categoryId, UUID userId) {
+        return repository.findByIdAndUserId(categoryId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
     }
 }

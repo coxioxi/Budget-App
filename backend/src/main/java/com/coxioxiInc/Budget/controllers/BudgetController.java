@@ -1,10 +1,9 @@
 package com.coxioxiInc.Budget.controllers;
 
-import com.coxioxiInc.Budget.entities.Budget;
+import com.coxioxiInc.Budget.model.Budget;
 import com.coxioxiInc.Budget.services.BudgetService;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 

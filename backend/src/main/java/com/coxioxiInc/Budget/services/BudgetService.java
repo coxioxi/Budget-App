@@ -1,6 +1,6 @@
 package com.coxioxiInc.Budget.services;
 
-import com.coxioxiInc.Budget.entities.Budget;
+import com.coxioxiInc.Budget.model.Budget;
 import com.coxioxiInc.Budget.repositories.BudgetRepository;
 import org.springframework.stereotype.Service;
 

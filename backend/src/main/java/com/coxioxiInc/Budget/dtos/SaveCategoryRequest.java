@@ -1,6 +1,6 @@
 package com.coxioxiInc.Budget.dtos;
 
-public class CreateCategoryRequest {
+public class SaveCategoryRequest {
     private String name;
 
     public void setName(String name){

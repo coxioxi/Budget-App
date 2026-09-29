@@ -2,7 +2,7 @@ package com.coxioxiInc.Budget;
 
 import com.coxioxiInc.Budget.config.SecurityConfig;
 import com.coxioxiInc.Budget.controllers.CategoryController;
-import com.coxioxiInc.Budget.dtos.CreateCategoryRequest;
+import com.coxioxiInc.Budget.dtos.SaveCategoryRequest;
 import com.coxioxiInc.Budget.services.CategoryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -17,8 +17,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = CategoryController.class)
@@ -65,7 +64,7 @@ class CategoryControllerTests {
 
         verify(service).createUserCategory(
                 eq(userId),
-                any(CreateCategoryRequest.class)
+                any(SaveCategoryRequest.class)
         );
     }
 
@@ -84,6 +83,16 @@ class CategoryControllerTests {
         mockMvc.perform(
                 delete("/api/category/{categoryId}", UUID.randomUUID())
                         .with(jwt().jwt(jwt -> jwt.subject(USER_ID.toString())))
+        ).andExpect(status().isOk());
+    }
+
+    @Test
+    void updateCategory() throws Exception{
+        mockMvc.perform(
+                patch("/api/category/{categoryId}", UUID.randomUUID())
+                        .with(jwt().jwt(jwt -> jwt.subject(USER_ID.toString())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JSON)
         ).andExpect(status().isOk());
     }
 }

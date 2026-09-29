@@ -1,4 +1,4 @@
-package com.coxioxiInc.Budget.entities;
+package com.coxioxiInc.Budget.model;
 
 import jakarta.persistence.*;
 
