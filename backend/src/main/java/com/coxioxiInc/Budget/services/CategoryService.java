@@ -16,6 +16,11 @@ public class CategoryService {
     private CategoryRepository repository;
 
     public Category createUserCategory(UUID userId, SaveCategoryRequest request) {
+
+        if(repository.findByNameAndUserId(request.getName(), userId).isPresent())
+            throw new RuntimeException("Category already exists");
+
+
         Category category = new Category();
 
         category.setUserId(userId);
@@ -29,6 +34,9 @@ public class CategoryService {
     }
 
     public void updateCategory(UUID categoryId, UUID userId, SaveCategoryRequest request) {
+        if(repository.findByNameAndUserId(request.getName(), userId).isPresent())
+            throw new RuntimeException("Category already exists");
+
         Category category = repository.findByIdAndUserId(categoryId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
 
         category.setName(request.getName());
@@ -40,7 +48,7 @@ public class CategoryService {
         return repository.findAllByUserId(userId);
     }
 
-    public Category getCategory(UUID categoryId, UUID userId) {
-        return repository.findByIdAndUserId(categoryId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
+    public Category getCategory(String name, UUID userId) {
+        return repository.findByNameAndUserId(name, userId).orElseThrow(() -> new RuntimeException("Category not found"));
     }
 }

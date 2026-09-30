@@ -38,11 +38,11 @@ public class CategoryController {
         return service.getAllCategories(userId);
     }
 
-    @GetMapping("/{categoryId}")
-    public Category getCategory(@PathVariable UUID categoryId, Authentication authentication) {
+    @GetMapping("/{name}")
+    public Category getCategory(@PathVariable String name, Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
 
-        return service.getCategory(categoryId, userId);
+        return service.getCategory(name, userId);
     }
 
     @DeleteMapping("/{categoryId}")
