@@ -16,11 +16,11 @@ public class IncomeService {
     @Autowired
     IncomeRepository repository;
 
-    public Optional<Income> createIncome(UUID userId, SaveIncomeRequest request) {
+    public Income createIncome(UUID userId, SaveIncomeRequest request) {
         Optional<Income> existingIncome = repository.findByNameAndUserId(request.getSource(), userId);
 
         if(existingIncome.isPresent())
-            return existingIncome;
+            return existingIncome.get();
 
         Income income = new Income();
 
@@ -29,14 +29,14 @@ public class IncomeService {
         income.setAmount(request.getAmount());
         income.setDate(request.getDate());
 
-        return Optional.of(repository.save(income));
+        return repository.save(income);
     }
 
-    public Optional<Income> updateIncome(UUID incomeId, UUID userId, SaveIncomeRequest request) {
+    public Income updateIncome(UUID incomeId, UUID userId, SaveIncomeRequest request) {
         Optional<Income> existingIncome = repository.findByNameAndUserId(request.getSource(), userId);
 
         if(existingIncome.isPresent())
-            return existingIncome;
+            return existingIncome.get();
 
         Income income = repository.findByIdAndUserId(incomeId, userId).orElseThrow(() -> new RuntimeException("Income not found"));
 
@@ -44,7 +44,7 @@ public class IncomeService {
         income.setAmount(request.getAmount());
         income.setDate(request.getDate());
 
-        return Optional.of(repository.save(income));
+        return repository.save(income);
     }
 
     public List<Income> getAllIncome(UUID userId) {

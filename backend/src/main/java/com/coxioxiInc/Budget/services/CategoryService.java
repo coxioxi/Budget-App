@@ -16,11 +16,11 @@ public class CategoryService {
     @Autowired
     private CategoryRepository repository;
 
-    public Optional<Category> createUserCategory(UUID userId, SaveCategoryRequest request) {
+    public Category createUserCategory(UUID userId, SaveCategoryRequest request) {
         Optional<Category> existingCategory = repository.findByNameAndUserId(request.getName(), userId);
 
         if(existingCategory.isPresent())
-            return existingCategory;
+            return existingCategory.get();
 
 
         Category category = new Category();
@@ -28,19 +28,19 @@ public class CategoryService {
         category.setUserId(userId);
         category.setName(request.getName());
 
-        return Optional.of(repository.save(category));
+        return repository.save(category);
     }
 
-    public Optional<Category> updateCategory(UUID categoryId, UUID userId, SaveCategoryRequest request) {
+    public Category updateCategory(UUID categoryId, UUID userId, SaveCategoryRequest request) {
         Optional<Category> existingCategory = repository.findByNameAndUserId(request.getName(), userId);
 
         if(existingCategory.isPresent())
-            return existingCategory;
+            return existingCategory.get();
 
         Category category = repository.findByIdAndUserId(categoryId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
         category.setName(request.getName());
 
-        return Optional.of(repository.save(category));
+        return repository.save(category);
     }
 
     public List<Category> getAllCategories(UUID userId) {

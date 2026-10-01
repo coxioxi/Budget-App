@@ -19,14 +19,14 @@ public class CategoryController {
     private CategoryService service;
 
     @PostMapping
-    public Optional<Category> createCategory(@RequestBody SaveCategoryRequest request, Authentication authentication) {
+    public Category createCategory(@RequestBody SaveCategoryRequest request, Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
 
         return service.createUserCategory(userId, request);
     }
 
     @PatchMapping("/{categoryId}")
-    public Optional<Category> updateCategory(@RequestBody SaveCategoryRequest request, @PathVariable UUID categoryId, Authentication authentication) {
+    public Category updateCategory(@RequestBody SaveCategoryRequest request, @PathVariable UUID categoryId, Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
 
         return service.updateCategory(categoryId, userId, request);

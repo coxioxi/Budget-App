@@ -19,14 +19,14 @@ public class IncomeController {
     private IncomeService service;
 
     @PostMapping
-    public Optional<Income> createIncome(@RequestBody SaveIncomeRequest request, Authentication authentication) {
+    public Income createIncome(@RequestBody SaveIncomeRequest request, Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
 
         return service.createIncome(userId, request);
     }
 
     @PatchMapping("/{incomeId}")
-    public Optional<Income> updateIncome(@RequestBody SaveIncomeRequest request, @PathVariable UUID incomeId, Authentication authentication) {
+    public Income updateIncome(@RequestBody SaveIncomeRequest request, @PathVariable UUID incomeId, Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
 
         return service.updateIncome(incomeId, userId, request);
