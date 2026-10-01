@@ -13,7 +13,7 @@ public class Expenses {
     @GeneratedValue
     private UUID id;
 
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "userId", nullable = false)
     private UUID userId;
 
     @ManyToOne

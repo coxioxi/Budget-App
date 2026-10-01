@@ -7,13 +7,18 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name="budget")
+@Table(
+        name="budget",
+        uniqueConstraints = {
+            @UniqueConstraint(columnNames = {"userId", "source"})
+        }
+)
 public class Budget {
     @Id
     @GeneratedValue
     private UUID id;
 
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "userId", nullable = false)
     private UUID userId;
 
     @ManyToOne

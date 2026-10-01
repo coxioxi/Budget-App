@@ -2,20 +2,23 @@ package com.coxioxiInc.Budget;
 
 import com.coxioxiInc.Budget.config.SecurityConfig;
 import com.coxioxiInc.Budget.controllers.IncomeController;
+import com.coxioxiInc.Budget.dtos.SaveIncomeRequest;
 import com.coxioxiInc.Budget.services.IncomeService;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
-
+import org.junit.jupiter.api.Test;
 import java.util.UUID;
-
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 
@@ -29,7 +32,7 @@ public class IncomeControllerTests {
     private IncomeService service;
 
     private UUID USER_ID;
-    private String JSON = """
+    private final String JSON = """
             {
                 "source": "Maker Space",
                 "amount": 2000,
@@ -56,6 +59,51 @@ public class IncomeControllerTests {
                         .with(user(USER_ID.toString()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(JSON)
+        ).andExpect(status().isOk());
+    }
+
+    @Test
+    void createIncomeWithJwt() throws Exception {
+        mockMvc.perform(
+                post("/api/income")
+                        .with(jwt().jwt(jwt -> jwt.subject(USER_ID.toString())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JSON)
+        ).andExpect(status().isOk());
+    }
+
+    @Test
+    void updateIncome() throws Exception {
+        mockMvc.perform(patch("/api/income/{incomeId}", UUID.randomUUID())
+                .with(jwt().jwt(jwt->jwt.subject(USER_ID.toString())))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(JSON)
+        ).andExpect(status().isOk());
+    }
+
+    @Test
+    void getAllIncome() throws Exception {
+        mockMvc.perform(
+                get("/api/income", UUID.randomUUID())
+                        .with(jwt().jwt(jwt -> jwt.subject(USER_ID.toString())))
+        ).andExpect(status().isOk());
+    }
+
+    @Test
+    void getIncome() throws Exception {
+        mockMvc.perform(
+                get("/api/income/{name}", UUID.randomUUID())
+                        .with(jwt().jwt(jwt -> jwt.subject(USER_ID.toString())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JSON)
+        ).andExpect(status().isOk());
+    }
+
+    @Test
+    void deleteIncome() throws Exception {
+        mockMvc.perform(
+                delete("/api/income/{incomeId}", UUID.randomUUID())
+                        .with(jwt().jwt(jwt -> jwt.subject(USER_ID.toString())))
         ).andExpect(status().isOk());
     }
 }

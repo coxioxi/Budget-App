@@ -8,6 +8,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -18,17 +19,17 @@ public class CategoryController {
     private CategoryService service;
 
     @PostMapping
-    public Category createCategory(@RequestBody SaveCategoryRequest request, Authentication authentication) {
+    public Optional<Category> createCategory(@RequestBody SaveCategoryRequest request, Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
 
         return service.createUserCategory(userId, request);
     }
 
     @PatchMapping("/{categoryId}")
-    public void updateCategory(@RequestBody SaveCategoryRequest request, @PathVariable UUID categoryId, Authentication authentication) {
+    public Optional<Category> updateCategory(@RequestBody SaveCategoryRequest request, @PathVariable UUID categoryId, Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
 
-        service.updateCategory(categoryId, userId, request);
+        return service.updateCategory(categoryId, userId, request);
     }
 
     @GetMapping

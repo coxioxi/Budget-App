@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -15,10 +16,11 @@ public class CategoryService {
     @Autowired
     private CategoryRepository repository;
 
-    public Category createUserCategory(UUID userId, SaveCategoryRequest request) {
+    public Optional<Category> createUserCategory(UUID userId, SaveCategoryRequest request) {
+        Optional<Category> existingCategory = repository.findByNameAndUserId(request.getName(), userId);
 
-        if(repository.findByNameAndUserId(request.getName(), userId).isPresent())
-            throw new RuntimeException("Category already exists");
+        if(existingCategory.isPresent())
+            return existingCategory;
 
 
         Category category = new Category();
@@ -26,22 +28,19 @@ public class CategoryService {
         category.setUserId(userId);
         category.setName(request.getName());
 
-        return repository.save(category);
+        return Optional.of(repository.save(category));
     }
 
-    public void deleteCategory(UUID categoryId, UUID userId) {
-        repository.deleteByIdAndUserId(categoryId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
-    }
+    public Optional<Category> updateCategory(UUID categoryId, UUID userId, SaveCategoryRequest request) {
+        Optional<Category> existingCategory = repository.findByNameAndUserId(request.getName(), userId);
 
-    public void updateCategory(UUID categoryId, UUID userId, SaveCategoryRequest request) {
-        if(repository.findByNameAndUserId(request.getName(), userId).isPresent())
-            throw new RuntimeException("Category already exists");
+        if(existingCategory.isPresent())
+            return existingCategory;
 
         Category category = repository.findByIdAndUserId(categoryId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
-
         category.setName(request.getName());
 
-        repository.save(category);
+        return Optional.of(repository.save(category));
     }
 
     public List<Category> getAllCategories(UUID userId) {
@@ -50,5 +49,9 @@ public class CategoryService {
 
     public Category getCategory(String name, UUID userId) {
         return repository.findByNameAndUserId(name, userId).orElseThrow(() -> new RuntimeException("Category not found"));
+    }
+
+    public void deleteCategory(UUID categoryId, UUID userId) {
+        repository.deleteByIdAndUserId(categoryId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
     }
 }

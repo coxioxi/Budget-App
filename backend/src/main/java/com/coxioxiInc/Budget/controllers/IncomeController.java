@@ -5,12 +5,10 @@ import com.coxioxiInc.Budget.model.Income;
 import com.coxioxiInc.Budget.services.IncomeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -21,9 +19,35 @@ public class IncomeController {
     private IncomeService service;
 
     @PostMapping
-    public Income createIncome(@RequestBody SaveIncomeRequest request, Authentication authentication) {
+    public Optional<Income> createIncome(@RequestBody SaveIncomeRequest request, Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
 
         return service.createIncome(userId, request);
+    }
+
+    @PatchMapping("/{incomeId}")
+    public Optional<Income> updateIncome(@RequestBody SaveIncomeRequest request, @PathVariable UUID incomeId, Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+
+        return service.updateIncome(incomeId, userId, request);
+    }
+
+    @GetMapping
+    public List<Income> getAllIncome(Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+
+        return service.getAllIncome(userId);
+    }
+
+    @GetMapping("/{source}")
+    public Income getIncome(@PathVariable String source, Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+
+        return service.getIncome(source, userId);
+    }
+
+    @DeleteMapping("/{incomeId}")
+    public void deleteIncome(@PathVariable UUID incomeId, UUID userId) {
+        service.deleteIncome(incomeId, userId);
     }
 }

@@ -79,20 +79,38 @@ class CategoryControllerTests {
     }
 
     @Test
-    void deleteCategory() throws Exception {
-        mockMvc.perform(
-                delete("/api/category/{categoryId}", UUID.randomUUID())
-                        .with(jwt().jwt(jwt -> jwt.subject(USER_ID.toString())))
-        ).andExpect(status().isOk());
-    }
-
-    @Test
     void updateCategory() throws Exception{
         mockMvc.perform(
                 patch("/api/category/{categoryId}", UUID.randomUUID())
                         .with(jwt().jwt(jwt -> jwt.subject(USER_ID.toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(JSON)
+        ).andExpect(status().isOk());
+    }
+
+    @Test
+    void getAllCategories() throws Exception {
+        mockMvc.perform(
+                get("/api/category", UUID.randomUUID())
+                        .with(jwt().jwt(jwt -> jwt.subject(USER_ID.toString())))
+        ).andExpect(status().isOk());
+    }
+
+    @Test
+    void getCategory() throws Exception {
+        mockMvc.perform(
+                get("/api/category/{name}", UUID.randomUUID())
+                        .with(jwt().jwt(jwt -> jwt.subject(USER_ID.toString())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JSON)
+        ).andExpect(status().isOk());
+    }
+
+    @Test
+    void deleteCategory() throws Exception {
+        mockMvc.perform(
+                delete("/api/category/{categoryId}", UUID.randomUUID())
+                        .with(jwt().jwt(jwt -> jwt.subject(USER_ID.toString())))
         ).andExpect(status().isOk());
     }
 }

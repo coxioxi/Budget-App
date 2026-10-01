@@ -1,22 +1,26 @@
 package com.coxioxiInc.Budget.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name="Income")
+@Table(
+        name="Income",
+        uniqueConstraints = {
+            @UniqueConstraint(columnNames = {"userId", "source"})
+        }
+)
 public class Income {
     @Id
     @GeneratedValue
     private UUID id;
 
+    @Column(name = "userId", nullable = false)
     private UUID userId;
+
     private String source;
     private LocalDateTime date;
 

@@ -4,14 +4,19 @@ import jakarta.persistence.*;
 import java.util.UUID;
 
 @Entity
-@Table(name="category")
+@Table(
+        name="category",
+        uniqueConstraints = {
+                @UniqueConstraint(columnNames = {"userId", "name"})
+        }
+)
 public class Category {
 
     @Id
     @GeneratedValue
     private UUID id;
 
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "userId", nullable = false)
     private UUID userId;
 
     private String name;
