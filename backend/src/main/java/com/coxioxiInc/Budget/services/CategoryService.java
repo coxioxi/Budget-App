@@ -22,7 +22,6 @@ public class CategoryService {
         if(existingCategory.isPresent())
             return existingCategory.get();
 
-
         Category category = new Category();
 
         category.setUserId(userId);

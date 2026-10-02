@@ -1,0 +1,34 @@
+package com.coxioxiInc.Budget.controllers;
+
+import com.coxioxiInc.Budget.dtos.SaveExpenseRequest;
+import com.coxioxiInc.Budget.model.Expense;
+import com.coxioxiInc.Budget.services.ExpenseService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/expense")
+public class ExpenseController {
+
+    @Autowired
+    private ExpenseService service;
+
+    @PostMapping
+    public Expense getExpense(@RequestBody SaveExpenseRequest request, Authentication authentication){
+        UUID userId = UUID.fromString(authentication.getName());
+
+        return service.createExpense(userId, request);
+    }
+
+    @PatchMapping("/{expenseId}")
+    public void updateExpense(@RequestBody SaveExpenseRequest request, @PathVariable UUID expenseId, Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+
+        service.updateExpense(expenseId, userId, request);
+    }
+}
