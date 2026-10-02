@@ -13,8 +13,6 @@ public interface ExpensesRepository extends JpaRepository<Expense, UUID> {
 
     Optional<Expense> findByIdAndUserId(UUID expenseId, UUID userId);
 
-    Optional<Expense> findByNameAndUserId(String name, UUID userId);
-
     List<Expense> findAllByUserId(UUID userId);
 
     List<Expense> findByCategoryId(UUID category, UUID userId);
