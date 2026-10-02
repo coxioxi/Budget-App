@@ -9,6 +9,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -30,5 +31,26 @@ public class ExpenseController {
         UUID userId = UUID.fromString(authentication.getName());
 
         service.updateExpense(expenseId, userId, request);
+    }
+
+    @GetMapping
+    public List<Expense> getAllExpenses(Authentication authentication){
+        UUID userId = UUID.fromString(authentication.getName());
+
+        return service.getAllExpenses(userId);
+    }
+
+    @GetMapping("/{categoryId}")
+    public List<Expense> getExpenseByCategory(@PathVariable UUID categoryId, Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+
+        return service.getExpenseByCategory(userId, categoryId);
+    }
+
+    @DeleteMapping("/{expenseId}")
+    public void deleteExpense(@PathVariable UUID expenseId, Authentication authentication){
+        UUID userId = UUID.fromString(authentication.getName());
+
+        service.deleteExpense(expenseId, userId);
     }
 }

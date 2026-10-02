@@ -52,11 +52,11 @@ public class ExpenseService {
         return repository.findAllByUserId(userId);
     }
 
-    public List<Expense> getExpenseByCategory(UUID userId, Category category) {
-        return repository.findByCategory(category, userId);
+    public List<Expense> getExpenseByCategory(UUID userId, UUID categoryId) {
+        return repository.findByCategoryId(categoryId, userId);
     }
 
-    public void deleteCategory(UUID expenseId, UUID userId) {
+    public void deleteExpense(UUID expenseId, UUID userId) {
         repository.deleteByIdAndUserId(expenseId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
     }
 }
