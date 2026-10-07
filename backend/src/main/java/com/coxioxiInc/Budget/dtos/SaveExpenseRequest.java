@@ -1,6 +1,6 @@
 package com.coxioxiInc.Budget.dtos;
 
-import com.coxioxiInc.Budget.model.Category;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -13,8 +13,14 @@ public class SaveExpenseRequest {
     private LocalDateTime dueDate;
     private BigDecimal amount;
     private String description;
+
+    @JsonProperty("isPaid")
     private boolean isPaid;
+
+    @JsonProperty("isFixed")
     private boolean isFixed;
+
+    @JsonProperty("isCredit")
     private boolean isCredit;
 
     public void setUserid(UUID userid) {

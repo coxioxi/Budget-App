@@ -20,7 +20,6 @@ public class Expense {
     @JoinColumn(name = "categoryId", nullable = false)
     private Category category;
 
-
     private LocalDateTime date;
     private LocalDateTime dueDate;
 
