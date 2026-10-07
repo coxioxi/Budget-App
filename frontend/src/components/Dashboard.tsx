@@ -16,6 +16,8 @@ type Expense = {
 const Dashboard = () => {
 
     const { session } = UserAuth();
+
+    const [expenses, setExpenses] = useState<Expense[]>([]);
     const [expenseId, setExpenseId] = useState<string | null>(null);
 
     const createExpenses = async (): Promise<string | null> => {
