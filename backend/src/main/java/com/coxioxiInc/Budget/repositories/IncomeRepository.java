@@ -12,7 +12,7 @@ public interface IncomeRepository extends JpaRepository<Income, UUID> {
 
     Optional<Income> findByIdAndUserId(UUID categoryId, UUID userId);
 
-    Optional<Income> findByNameAndUserId(String name, UUID userId);
+    Optional<Income> findBySourceAndUserId(String source, UUID userId);
 
     List<Income> findAllByUserId(UUID userId);
 }

@@ -17,7 +17,7 @@ public class IncomeService {
     IncomeRepository repository;
 
     public Income createIncome(UUID userId, SaveIncomeRequest request) {
-        Optional<Income> existingIncome = repository.findByNameAndUserId(request.getSource(), userId);
+        Optional<Income> existingIncome = repository.findBySourceAndUserId(request.getSource(), userId);
 
         if(existingIncome.isPresent())
             return existingIncome.get();
@@ -33,7 +33,7 @@ public class IncomeService {
     }
 
     public Income updateIncome(UUID incomeId, UUID userId, SaveIncomeRequest request) {
-        Optional<Income> existingIncome = repository.findByNameAndUserId(request.getSource(), userId);
+        Optional<Income> existingIncome = repository.findBySourceAndUserId(request.getSource(), userId);
 
         if(existingIncome.isPresent())
             return existingIncome.get();
@@ -52,7 +52,7 @@ public class IncomeService {
     }
 
     public Income getIncome(String source, UUID userId) {
-        return repository.findByNameAndUserId(source, userId).orElseThrow(() -> new RuntimeException("Income not found"));
+        return repository.findBySourceAndUserId(source, userId).orElseThrow(() -> new RuntimeException("Income not found"));
     }
 
     public void deleteIncome(UUID incomeId, UUID userId) {

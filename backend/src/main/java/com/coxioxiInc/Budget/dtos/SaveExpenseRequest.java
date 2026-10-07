@@ -8,7 +8,7 @@ import java.util.UUID;
 
 public class SaveExpenseRequest {
     private UUID userid;
-    private Category category;
+    private UUID categoryId;
     private LocalDateTime dateTime;
     private LocalDateTime dueDate;
     private BigDecimal amount;
@@ -21,8 +21,8 @@ public class SaveExpenseRequest {
         this.userid = userid;
     }
 
-    public void setCategory(Category category) {
-        this.category = category;
+    public void setCategoryId(UUID categoryId) {
+        this.categoryId = categoryId;
     }
 
     public void setDateTime(LocalDateTime dateTime) {
@@ -57,8 +57,8 @@ public class SaveExpenseRequest {
         return userid;
     }
 
-    public Category getCategory() {
-        return category;
+    public UUID getCategoryId() {
+        return categoryId;
     }
 
     public LocalDateTime getDateTime() {

@@ -4,9 +4,11 @@ package com.coxioxiInc.Budget.services;
 import com.coxioxiInc.Budget.dtos.SaveExpenseRequest;
 import com.coxioxiInc.Budget.model.Category;
 import com.coxioxiInc.Budget.model.Expense;
+import com.coxioxiInc.Budget.repositories.CategoryRepository;
 import com.coxioxiInc.Budget.repositories.ExpensesRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,11 +20,17 @@ public class ExpenseService {
     @Autowired
     private ExpensesRepository repository;
 
+    @Autowired
+    private CategoryRepository categoryRepository;
+
     public Expense createExpense(UUID userId, SaveExpenseRequest request) {
         Expense expense = new Expense();
 
+        Category category = categoryRepository.findById(request.getCategoryId())
+                .orElseThrow(() -> new RuntimeException("Category not found"));
+
         expense.setUserId(userId);
-        expense.setCategory(request.getCategory());
+        expense.setCategory(category);
         expense.setAmount(request.getAmount());
         expense.setCredit(request.isCredit());
         expense.setDate(request.getDateTime());
@@ -33,11 +41,14 @@ public class ExpenseService {
         return repository.save(expense);
     }
 
-    public void updateExpense(UUID expenseId, UUID userId, SaveExpenseRequest request) {
+    public Expense updateExpense(UUID expenseId, UUID userId, SaveExpenseRequest request) {
         Expense expense = repository.findByIdAndUserId(expenseId, userId).orElseThrow(() -> new RuntimeException("Expense not found"));
 
+        Category category = categoryRepository.findById(request.getCategoryId())
+                .orElseThrow(() -> new RuntimeException("Category not found"));
+
         expense.setUserId(userId);
-        expense.setCategory(request.getCategory());
+        expense.setCategory(category);
         expense.setAmount(request.getAmount());
         expense.setCredit(request.isCredit());
         expense.setDate(request.getDateTime());
@@ -45,7 +56,7 @@ public class ExpenseService {
         expense.setFixed(request.isFixed());
         expense.setPaid(request.isPaid());
 
-        repository.save(expense);
+        return repository.save(expense);
     }
 
     public List<Expense> getAllExpenses(UUID userId) {
@@ -56,6 +67,7 @@ public class ExpenseService {
         return repository.findByCategoryId(categoryId, userId);
     }
 
+    @Transactional
     public void deleteExpense(UUID expenseId, UUID userId) {
         repository.deleteByIdAndUserId(expenseId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
     }

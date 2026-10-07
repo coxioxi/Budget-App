@@ -20,17 +20,17 @@ public class ExpenseController {
     private ExpenseService service;
 
     @PostMapping
-    public Expense getExpense(@RequestBody SaveExpenseRequest request, Authentication authentication){
+    public Expense createExpense(@RequestBody SaveExpenseRequest request, Authentication authentication){
         UUID userId = UUID.fromString(authentication.getName());
 
         return service.createExpense(userId, request);
     }
 
     @PatchMapping("/{expenseId}")
-    public void updateExpense(@RequestBody SaveExpenseRequest request, @PathVariable UUID expenseId, Authentication authentication) {
+    public Expense updateExpense(@RequestBody SaveExpenseRequest request, @PathVariable UUID expenseId, Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
 
-        service.updateExpense(expenseId, userId, request);
+        return service.updateExpense(expenseId, userId, request);
     }
 
     @GetMapping

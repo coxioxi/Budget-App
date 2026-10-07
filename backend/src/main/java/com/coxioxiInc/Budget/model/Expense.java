@@ -30,6 +30,8 @@ public class Expense {
     private boolean isCredit;
     private String description;
 
+    public UUID getId() {return id;}
+
     public UUID getUserId() {
         return userId;
     }
