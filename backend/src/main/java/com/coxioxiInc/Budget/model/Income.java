@@ -1,5 +1,6 @@
 package com.coxioxiInc.Budget.model;
 
+import com.coxioxiInc.Budget.enums.IncomeFrequency;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -23,6 +24,12 @@ public class Income {
 
     private String source;
     private LocalDateTime date;
+
+
+    @Enumerated(EnumType.STRING)
+    private IncomeFrequency frequency;
+
+    public IncomeFrequency getFrequency() {return frequency;}
 
     public BigDecimal getAmount() {
         return amount;
@@ -55,6 +62,8 @@ public class Income {
     public void setUserId(UUID userId) {
         this.userId = userId;
     }
+
+    public void setFrequency(IncomeFrequency frequency) {this.frequency = frequency;}
 
     private BigDecimal amount;
 }

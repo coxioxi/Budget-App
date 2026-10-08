@@ -28,6 +28,7 @@ public class IncomeService {
         income.setSource(request.getSource());
         income.setAmount(request.getAmount());
         income.setDate(request.getDate());
+        income.setFrequency(request.getFrequency());
 
         return repository.save(income);
     }
@@ -43,6 +44,7 @@ public class IncomeService {
         income.setSource(request.getSource());
         income.setAmount(request.getAmount());
         income.setDate(request.getDate());
+        income.setFrequency(request.getFrequency());
 
         return repository.save(income);
     }
