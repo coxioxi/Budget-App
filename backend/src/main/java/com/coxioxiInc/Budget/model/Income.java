@@ -4,7 +4,9 @@ import com.coxioxiInc.Budget.enums.IncomeFrequency;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Date;
 import java.util.UUID;
 
 @Entity
@@ -23,7 +25,8 @@ public class Income {
     private UUID userId;
 
     private String source;
-    private LocalDateTime date;
+    private LocalDate date;
+
 
 
     @Enumerated(EnumType.STRING)
@@ -35,7 +38,7 @@ public class Income {
         return amount;
     }
 
-    public LocalDateTime getDate() {
+    public LocalDate getDate() {
         return date;
     }
 
@@ -47,11 +50,13 @@ public class Income {
         return userId;
     }
 
+    public UUID getId() {return id;}
+
     public void setAmount(BigDecimal amount) {
         this.amount = amount;
     }
 
-    public void setDate(LocalDateTime date) {
+    public void setDate(LocalDate date) {
         this.date = date;
     }
 

@@ -34,7 +34,13 @@ public class IncomeService {
     }
 
     public Income updateIncome(UUID incomeId, UUID userId, SaveIncomeRequest request) {
-        Optional<Income> existingIncome = repository.findBySourceAndUserId(request.getSource(), userId);
+        Optional<Income> existingIncome = repository.findBySourceAndAmountAndDateAndFrequencyAndUserId(
+                request.getSource(),
+                request.getAmount(),
+                request.getDate(),
+                request.getFrequency(),
+                userId
+        );
 
         if(existingIncome.isPresent())
             return existingIncome.get();

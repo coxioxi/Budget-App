@@ -3,6 +3,7 @@ package com.coxioxiInc.Budget.model;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -20,8 +21,8 @@ public class Expense {
     @JoinColumn(name = "categoryId", nullable = false)
     private Category category;
 
-    private LocalDateTime date;
-    private LocalDateTime dueDate;
+    private LocalDate date;
+    private LocalDate dueDate;
 
     private BigDecimal amount;
     private boolean isPaid;
@@ -39,11 +40,11 @@ public class Expense {
         return category;
     }
 
-    public LocalDateTime getDate() {
+    public LocalDate getDate() {
         return date;
     }
 
-    public LocalDateTime getDueDate() {
+    public LocalDate getDueDate() {
         return dueDate;
     }
 
@@ -75,11 +76,11 @@ public class Expense {
         this.category = category;
     }
 
-    public void setDate(LocalDateTime date) {
+    public void setDate(LocalDate date) {
         this.date = date;
     }
 
-    public void setDueDate(LocalDateTime dueDate) {
+    public void setDueDate(LocalDate dueDate) {
         this.dueDate = dueDate;
     }
 

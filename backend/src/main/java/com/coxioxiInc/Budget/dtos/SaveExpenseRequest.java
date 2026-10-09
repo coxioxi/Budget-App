@@ -3,14 +3,15 @@ package com.coxioxiInc.Budget.dtos;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 public class SaveExpenseRequest {
     private UUID userid;
     private UUID categoryId;
-    private LocalDateTime dateTime;
-    private LocalDateTime dueDate;
+    private LocalDate dateTime;
+    private LocalDate dueDate;
     private BigDecimal amount;
     private String description;
 
@@ -31,11 +32,11 @@ public class SaveExpenseRequest {
         this.categoryId = categoryId;
     }
 
-    public void setDateTime(LocalDateTime dateTime) {
+    public void setDateTime(LocalDate dateTime) {
         this.dateTime = dateTime;
     }
 
-    public void setDueDate(LocalDateTime dueDate) {
+    public void setDueDate(LocalDate dueDate) {
         this.dueDate = dueDate;
     }
 
@@ -67,11 +68,11 @@ public class SaveExpenseRequest {
         return categoryId;
     }
 
-    public LocalDateTime getDateTime() {
+    public LocalDate getDateTime() {
         return dateTime;
     }
 
-    public LocalDateTime getDueDate() {
+    public LocalDate getDueDate() {
         return dueDate;
     }
 

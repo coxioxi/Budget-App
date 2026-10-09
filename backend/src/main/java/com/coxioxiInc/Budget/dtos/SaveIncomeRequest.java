@@ -3,13 +3,14 @@ package com.coxioxiInc.Budget.dtos;
 import com.coxioxiInc.Budget.enums.IncomeFrequency;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public class SaveIncomeRequest {
     private String source;
     private BigDecimal amount;
     private IncomeFrequency frequency;
-    private LocalDateTime date;
+    private LocalDate date;
 
     public void setSource(String source) {
         this.source = source;
@@ -19,7 +20,7 @@ public class SaveIncomeRequest {
         this.amount = amount;
     }
 
-    public void setDate(LocalDateTime date) {
+    public void setDate(LocalDate date) {
         this.date = date;
     }
 
@@ -35,7 +36,7 @@ public class SaveIncomeRequest {
         return amount;
     }
 
-    public LocalDateTime getDate() {
+    public LocalDate getDate() {
         return date;
     }
 }
