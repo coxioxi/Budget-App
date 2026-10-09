@@ -11,29 +11,6 @@ function IncomeCard() {
     const [incomes, setIncomes] = useState<Income[]>([]);
     const [showIncomeForm, setShowIncomeForm] = useState(false);
 
-    const createIncome = async (income: Income) => {
-        if(!session)
-            return;
-
-        const response = await fetch("http://localhost:8080/api/income", {
-            method: "POST",
-            body: JSON.stringify({
-                source: income.source,
-                amount: income.amount,
-                frequency: income.frequency,
-                date: income.date
-            }),
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${session.access_token}`
-            }    
-        });
-
-        if (!response.ok) {
-            throw new Error("Failed to create income");
-        }
-    }; 
-
     const getIncomes = async () => {
         if(!session)
             return [];
@@ -44,50 +21,14 @@ function IncomeCard() {
                 Authorization: `Bearer ${session.access_token}`
             }    
         });
+
         return response.json();
-    };
-
-    const updateIncomes = async (income: Income) => {
-        
-        if(!session)
-            return;
-
-        const response = await fetch(`http://localhost:8080/api/income/${income.id}`,
-            {
-                method: "PATCH",
-                body: JSON.stringify({
-                    source: income.source,
-                    amount: income.amount,
-                    frequency: income.frequency,
-                    date: income.date
-                }),
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${session.access_token}`
-                }    
-            });
-
-        if (!response.ok) {
-            throw new Error("Failed to update income");
-        }
     };
 
     useEffect(() => {
         const fetchIncomes = async () => {
             const data = await getIncomes();
             setIncomes(data);
-        };
-
-        const handleCreateIncome = async (income: Income) => {
-            await createIncome(income);
-            const updatedIncomes = await getIncomes();
-            setIncomes(updatedIncomes);
-        };
-        
-        const handleUpdateIncome = async (income: Income) => {
-            await updateIncomes(income);
-            const updatedIncomes = await getIncomes();
-            setIncomes(updatedIncomes);
         };
 
         fetchIncomes();
@@ -101,7 +42,7 @@ function IncomeCard() {
             <h2>Income</h2>
 
             {/* Add income button */}
-            <button onClick={() => setShowIncomeForm(true)}>
+            <button className="add-income-button" onClick={() => setShowIncomeForm(true)}>
                 +
             </button>
         </div>

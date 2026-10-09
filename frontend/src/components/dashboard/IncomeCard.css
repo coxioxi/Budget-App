@@ -29,14 +29,43 @@
 }
 
 .income-card-header button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
     width: 32px;
     height: 32px;
 
+    padding: 0 0 3px 0;
     border: none;
     border-radius: 8px;
 
-    font-size: 22px;
+    background-color: #f3f4f6;
+    color: #374151;
+
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1;
+
     cursor: pointer;
+
+    transition: background-color 0.2s ease,
+                color 0.2s ease,
+                transform 0.2s ease;
+}
+
+.income-card-header button:hover {
+    background-color: #2563eb;
+    color: #ffffff;
+}
+
+.income-card-header button:active {
+    transform: scale(0.95);
+}
+
+.income-card-header button:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 3px;
 }
 
 .income-list {
@@ -72,6 +101,7 @@
 
 .income-item span {
     font-weight: 600;
+    padding-right: 9px;
 }
 
 .income-item button {
@@ -167,4 +197,31 @@
 
 .income-form button:hover {
     background: #333;
+}
+
+.three-dots {
+    width: 20px;
+    height: 32px;
+
+    padding: 0 0 3px 0;
+    border: none;
+    border-radius: 8px;
+
+    background-color: #f3f4f6;
+    color: #374151;
+
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1;
+
+    cursor: pointer;
+
+    transition: background-color 0.2s ease,
+                color 0.2s ease,
+                transform 0.2s ease;
+}
+
+.three-dots:hover {
+    background-color: #2563eb;
+    color: #ffffff;
 }

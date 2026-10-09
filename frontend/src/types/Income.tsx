@@ -10,3 +10,10 @@ export type Income = {
     frequency: IncomeFrequency;
     date: string;
 }
+
+export type CreateIncomeRequest = {
+    source: string;
+    amount: number;
+    frequency: IncomeFrequency;
+    date: string;
+};
