@@ -1,50 +1,87 @@
 import type { Income } from "../../../types/Income";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { UserAuth } from "../../../context/AuthContext";
 import IncomeUpdateForm from "./IncomeUpdateForm";
 
-
-/**
- * Props for the IncomeItem component.
- */
 interface IncomeItemProps {
-    /** The income record to display. */
     income: Income;
-
-    /**
-     * Callback invoked after the income has been updated, so the parent can
-     * refresh its list. Passed through to `IncomeUpdateForm`.
-     */
     onIncomeUpdated: () => Promise<void>;
 }
 
-/**
- * IncomeItem
- *
- * Displays a single income entry (source, frequency, date, and amount) and
- * lets the user edit it through a modal update form.
- *
- * Responsibilities:
- * - Renders the income's source, frequency, date, and amount
- * - Renders a "three dots" button that opens the update form
- * - Displays `IncomeUpdateForm` in a modal overlay while editing
- * - Notifies the parent via `onIncomeUpdated` after a successful update
- *
- * Requirements:
- * - Typically rendered as part of a list by `IncomeCard`, which supplies
- *   `onIncomeUpdated` to refresh the list after changes
- *
- * @example
- * ```tsx
- * <IncomeItem income={income} onIncomeUpdated={refreshIncomes} />
- * ```
- */
 function IncomeItem({ income, onIncomeUpdated }: IncomeItemProps) {
-    /** Whether the update-income modal is visible. */
+    const { session } = UserAuth();
+
+    const [showDropdown, setShowDropdown] = useState(false);
     const [showUpdateIncomeForm, setShowUpdateIncomeForm] = useState(false);
+    const [error, setError] = useState("");
+
+    const dropdownRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (
+                dropdownRef.current &&
+                !dropdownRef.current.contains(event.target as Node)
+            ) {
+                setShowDropdown(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, []);
+
+    const handleEdit = () => {
+        setShowDropdown(false);
+        setShowUpdateIncomeForm(true);
+    };
+
+    const handleDelete = async () => {
+        if (!session) {
+            setError("You must be signed in to delete income.");
+            return;
+        }
+
+        const confirmed = window.confirm(
+            `Are you sure you want to delete "${income.source}"?`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            setError("");
+
+            const response = await fetch(
+                `http://localhost:8080/api/income/${income.id}`,
+                {
+                    method: "DELETE",
+                    headers: {
+                        Authorization: `Bearer ${session.access_token}`
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to delete income.");
+            }
+
+            setShowDropdown(false);
+            await onIncomeUpdated();
+        } catch {
+            setError("Failed to delete income. Please try again.");
+        }
+    };
 
     return (
         <div className="income-item">
-            {/* Left side: income source and its frequency/date details */}
+            {error && <p role="alert">{error}</p>}
+
+            {/* Income details */}
             <div>
                 <h3>{income.source}</h3>
 
@@ -53,24 +90,42 @@ function IncomeItem({ income, onIncomeUpdated }: IncomeItemProps) {
                 </p>
             </div>
 
-            {/* Right side: amount, edit button, and update modal */}
-            <div>
+            {/* Amount and dropdown menu */}
+            <div className="income-item-actions">
                 <span>${income.amount}</span>
 
-                {/* Opens the update form for this income */}
-                <button
-                    className="three-dots"
-                    onClick={() => setShowUpdateIncomeForm(true)}
-                >
-                    ⋮
-                </button>
+                <div className="income-dropdown-container" ref={dropdownRef}>
+                    <button
+                        type="button"
+                        className="three-dots"
+                        aria-label="Income options"
+                        aria-expanded={showDropdown}
+                        onClick={() => setShowDropdown((previous) => !previous)}
+                    >
+                        ⋮
+                    </button>
 
-                {/*
-                  Modal: full-screen backdrop containing the update form.
-                  - Clicking the backdrop closes the form.
-                  - Clicks inside the form are stopped from propagating so
-                    that interacting with the form does not close it.
-                */}
+                    {showDropdown && (
+                        <div className="income-dropdown">
+                            <button
+                                type="button"
+                                onClick={handleEdit}
+                            >
+                                Edit
+                            </button>
+
+                            <button
+                                type="button"
+                                className="delete-option"
+                                onClick={handleDelete}
+                            >
+                                Delete
+                            </button>
+                        </div>
+                    )}
+                </div>
+
+                {/* Update form modal */}
                 {showUpdateIncomeForm && (
                     <div
                         className="form-backdrop"
