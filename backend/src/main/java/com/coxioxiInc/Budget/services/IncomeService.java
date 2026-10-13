@@ -5,6 +5,7 @@ import com.coxioxiInc.Budget.model.Income;
 import com.coxioxiInc.Budget.repositories.IncomeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -63,6 +64,7 @@ public class IncomeService {
         return repository.findBySourceAndUserId(source, userId).orElseThrow(() -> new RuntimeException("Income not found"));
     }
 
+    @Transactional
     public void deleteIncome(UUID incomeId, UUID userId) {
         repository.deleteByIdAndUserId(incomeId, userId).orElseThrow(() -> new RuntimeException("Income not found"));
     }

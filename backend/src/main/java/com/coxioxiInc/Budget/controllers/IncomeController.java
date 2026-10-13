@@ -47,7 +47,9 @@ public class IncomeController {
     }
 
     @DeleteMapping("/{incomeId}")
-    public void deleteIncome(@PathVariable UUID incomeId, UUID userId) {
+    public void deleteIncome(@PathVariable UUID incomeId, Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+
         service.deleteIncome(incomeId, userId);
     }
 }

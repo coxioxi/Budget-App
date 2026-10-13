@@ -11,9 +11,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface IncomeRepository extends JpaRepository<Income, UUID> {
-    Optional<Income> deleteByIdAndUserId(UUID categoryId, UUID userId);
+    Optional<Income> deleteByIdAndUserId(UUID incomeId, UUID userId);
 
-    Optional<Income> findByIdAndUserId(UUID categoryId, UUID userId);
+    Optional<Income> findByIdAndUserId(UUID incomeId, UUID userId);
 
     Optional<Income> findBySourceAndUserId(String source, UUID userId);
 
