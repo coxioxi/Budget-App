@@ -1,4 +1,5 @@
 export type IncomeFrequency = 
+| "ONCE"
 | "WEEKLY"
 | "BIWEEKLY"
 | "MONTHLY"

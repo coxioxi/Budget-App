@@ -199,6 +199,7 @@ const IncomeUpdateForm = ({income, onClose, onIncomeUpdated}: IncomeFormProps) =
                 }
                 required
             >
+                <option value="ONCE">Once</option>
                 <option value="WEEKLY">Weekly</option>
                 <option value="BIWEEKLY">Biweekly</option>
                 <option value="MONTHLY">Monthly</option>

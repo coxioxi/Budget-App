@@ -181,7 +181,7 @@ const IncomeForm = ({ onClose, onIncomeCreated }: incomeFormProps) => {
                 onChange={(e) => setFrequency(e.target.value as IncomeFrequency)}
                 required
             >
-
+                <option value="ONCE">Once</option>
                 <option value="WEEKLY">Weekly</option>
                 <option value="BIWEEKLY">Biweekly</option>
                 <option value="MONTHLY">Monthly</option>
