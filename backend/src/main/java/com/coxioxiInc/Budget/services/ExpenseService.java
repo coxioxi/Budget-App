@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -65,6 +67,10 @@ public class ExpenseService {
 
     public List<Expense> getExpenseByCategory(UUID userId, UUID categoryId) {
         return repository.findByCategoryId(categoryId, userId);
+    }
+
+    public BigDecimal getExpenseInTimeWindow(LocalDate startDate, LocalDate endDate, UUID userId) {
+        return repository.sumAmountsByDateRangeAndUserId(startDate, endDate, userId);
     }
 
     @Transactional

@@ -9,6 +9,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -46,6 +48,15 @@ public class ExpenseController {
 
         return service.getExpenseByCategory(userId, categoryId);
     }
+
+    @GetMapping
+    public BigDecimal getExpensesInTimeWindow(@RequestParam LocalDate startDate, @RequestParam LocalDate endDate, Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+
+        return service.getExpenseInTimeWindow(startDate, endDate, userId);
+    }
+
+
 
     @DeleteMapping("/{expenseId}")
     public void deleteExpense(@PathVariable UUID expenseId, Authentication authentication){
