@@ -1,5 +1,5 @@
-import type { Income } from "../../types/Income";
-import { UserAuth } from "../../context/AuthContext";
+import type { Income } from "../../../types/Income";
+import { UserAuth } from "../../../context/AuthContext";
 import { useEffect, useState } from "react";
 import IncomeItem from "./IncomeItem";
 import IncomeForm from "./IncomeForm";

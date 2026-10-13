@@ -1,6 +1,7 @@
-import type { Income } from "../../types/Income";
+import type { Income } from "../../../types/Income";
 import { useState } from "react";
 import IncomeUpdateForm from "./IncomeUpdateForm";
+
 
 /**
  * Props for the IncomeItem component.

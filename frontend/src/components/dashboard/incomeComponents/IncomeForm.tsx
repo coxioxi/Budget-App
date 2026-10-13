@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { UserAuth } from "../../context/AuthContext";
-import type { CreateIncomeRequest } from "../../types/Income";
-import type { IncomeFrequency } from "../../types/Income";
+import { UserAuth } from "../../../context/AuthContext";
+import type { CreateIncomeRequest } from "../../../types/Income";
+import type { IncomeFrequency } from "../../../types/Income";
 
 /**
  * Props for the IncomeForm component.

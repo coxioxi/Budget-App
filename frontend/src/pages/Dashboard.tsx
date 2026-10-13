@@ -1,4 +1,4 @@
-import IncomeCard from "../components/dashboard/IncomeCard";
+import IncomeCard from "../components/dashboard/incomeComponents/IncomeCard";
 
 const Dashboard = () => {
 
