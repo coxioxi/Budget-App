@@ -32,4 +32,11 @@ public interface ExpensesRepository extends JpaRepository<Expense, UUID> {
             @Param("endDate") LocalDate endDate,
             @Param("userId") UUID userId
     );
+
+    @Query("""
+         SELECT COALESCE(SUM(e.amount), 0)
+         FROM expense e
+         WHERE e.userId = :userId
+    """)
+    BigDecimal sumTotalExpenseAmounts(@Param("userId") UUID userId);
 }

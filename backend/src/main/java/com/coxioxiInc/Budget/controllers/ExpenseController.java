@@ -50,13 +50,18 @@ public class ExpenseController {
     }
 
     @GetMapping
-    public BigDecimal getExpensesInTimeWindow(@RequestParam LocalDate startDate, @RequestParam LocalDate endDate, Authentication authentication) {
+    public BigDecimal getExpenseAmountInTimeWindow(@RequestParam LocalDate startDate, @RequestParam LocalDate endDate, Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
 
         return service.getExpenseInTimeWindow(startDate, endDate, userId);
     }
 
+    @GetMapping
+    public BigDecimal getTotalExpenseAmount(Authentication authentication){
+        UUID userId = UUID.fromString(authentication.getName());
 
+        return service.getTotalExpenseAmount(userId);
+    }
 
     @DeleteMapping("/{expenseId}")
     public void deleteExpense(@PathVariable UUID expenseId, Authentication authentication){

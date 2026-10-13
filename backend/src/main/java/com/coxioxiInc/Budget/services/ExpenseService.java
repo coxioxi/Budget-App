@@ -69,6 +69,10 @@ public class ExpenseService {
         return repository.findByCategoryId(categoryId, userId);
     }
 
+    public BigDecimal getTotalExpenseAmount(UUID userId) {
+        return repository.sumTotalExpenseAmounts(userId);
+    }
+
     public BigDecimal getExpenseInTimeWindow(LocalDate startDate, LocalDate endDate, UUID userId) {
         return repository.sumAmountsByDateRangeAndUserId(startDate, endDate, userId);
     }
