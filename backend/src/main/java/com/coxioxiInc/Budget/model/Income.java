@@ -27,8 +27,6 @@ public class Income {
     private String source;
     private LocalDate date;
 
-
-
     @Enumerated(EnumType.STRING)
     private IncomeFrequency frequency;
 
