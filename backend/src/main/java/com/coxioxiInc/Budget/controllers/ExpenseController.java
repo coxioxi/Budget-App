@@ -49,14 +49,14 @@ public class ExpenseController {
         return service.getExpenseByCategory(userId, categoryId);
     }
 
-    @GetMapping
+    @GetMapping("/total/range")
     public BigDecimal getExpenseAmountInTimeWindow(@RequestParam LocalDate startDate, @RequestParam LocalDate endDate, Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
 
         return service.getExpenseInTimeWindow(startDate, endDate, userId);
     }
 
-    @GetMapping
+    @GetMapping("/total")
     public BigDecimal getTotalExpenseAmount(Authentication authentication){
         UUID userId = UUID.fromString(authentication.getName());
 
