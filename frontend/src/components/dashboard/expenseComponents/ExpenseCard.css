@@ -1,0 +1,149 @@
+.expense-card {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+
+    display: flex;
+    flex-direction: column;
+
+    width: 350px;
+    height: 250px;
+
+    padding: 20px;
+
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+
+    box-sizing: border-box;
+
+    cursor: pointer;
+
+    transition: border-color 0.2s ease,
+                box-shadow 0.2s ease,
+                transform 0.2s ease;
+}
+
+.expense-card:hover {
+    border-color: #d1d5db;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.expense-card:active {
+    transform: scale(0.99);
+}
+
+.expense-card:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 3px;
+}
+
+.expense-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin-bottom: 16px;
+}
+
+.expense-card-header h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.expense-card-header select {
+    max-width: 120px;
+
+    padding: 7px 10px;
+
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+
+    background: #f9fafb;
+    color: #374151;
+
+    font-size: 13px;
+
+    cursor: pointer;
+    outline: none;
+}
+
+.expense-card-header select:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.expense-card-date-inputs {
+    display: flex;
+    gap: 10px;
+
+    margin-bottom: 12px;
+}
+
+.expense-card-date-inputs label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    flex: 1;
+    min-width: 0;
+
+    color: #444;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.expense-card-date-inputs input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+
+    padding: 7px 6px;
+
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+
+    background: #ffffff;
+    color: #374151;
+
+    font-size: 12px;
+    outline: none;
+}
+
+.expense-card-date-inputs input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.expense-card-total {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 0;
+}
+
+.expense-card-total p {
+    margin: 0;
+
+    color: #111827;
+    font-size: 32px;
+    font-weight: 700;
+
+    overflow-wrap: anywhere;
+}
+
+.expense-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin: 12px 0 0;
+    padding-top: 12px;
+
+    border-top: 1px solid #f3f4f6;
+
+    color: #6b7280;
+    font-size: 13px;
+}

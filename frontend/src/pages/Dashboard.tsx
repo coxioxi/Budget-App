@@ -1,3 +1,4 @@
+import ExpenseCard from "../components/dashboard/expenseComponents/expenseCard";
 import IncomeCard from "../components/dashboard/incomeComponents/IncomeCard";
 
 const Dashboard = () => {
@@ -5,6 +6,7 @@ const Dashboard = () => {
     return (
         <main>
             <IncomeCard />
+            <ExpenseCard />
         </main>
     );
 };
