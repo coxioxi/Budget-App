@@ -1,24 +1,70 @@
+/**
+ * ExpenseCard.tsx
+ *
+ * A dashboard card that shows the user's total expenses for a selected
+ * date range (This Week, This Month, or a Custom range).
+ *
+ * How it works:
+ *  1. The user picks a range from the dropdown.
+ *  2. The component converts that choice into a start/end date (YYYY-MM-DD).
+ *  3. It calls the Spring Boot endpoint `GET /api/expense/total/range`
+ *     with the user's Supabase access token as a Bearer token.
+ *  4. The returned total is displayed formatted as USD currency.
+ *
+ * The whole card is clickable (intended to open a detailed report), while
+ * the controls inside it (dropdown, date inputs) stop click propagation so
+ * interacting with them does not trigger navigation.
+ */
+
 import type { ExpenseDateRange } from "../../../types/expense";
 import { UserAuth } from "../../../context/AuthContext";
 import { useEffect, useState } from "react";
 import "./ExpenseCard.css";
 
+/**
+ * Formats a Date as a `YYYY-MM-DD` string using the user's LOCAL time zone.
+ *
+ * We build the string manually instead of using `toISOString()` because
+ * `toISOString()` converts to UTC, which can shift the date by a day
+ * depending on the user's time zone.
+ *
+ * @param date - The date to format.
+ * @returns A string like "2025-03-09".
+ */
 function formatDate(date: Date): string {
     const year = date.getFullYear();
+    // getMonth() is zero-based, so add 1. padStart keeps two digits ("03").
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const day = String(date.getDate()).padStart(2, "0");
 
     return `${year}-${month}-${day}`;
 }
 
+/**
+ * Calculates the start and end dates for the preset ranges ("Week"/"Month").
+ *
+ * - "Week":  Monday of the current week through today.
+ * - "Month": the 1st of the current month through today.
+ *
+ * The end date is always today. "Custom" is handled by the component using
+ * the user's date inputs, so it falls through here with start === today.
+ *
+ * @param dateRange - The selected preset range.
+ * @returns An object with `startDate` and `endDate` as `YYYY-MM-DD` strings.
+ */
 function getDateBounds(dateRange: ExpenseDateRange) {
     const today = new Date();
+    // Copy today so modifying `start` doesn't mutate `today`.
     const start = new Date(today);
 
     if (dateRange === "Week") {
+        // JS getDay(): Sunday = 0 ... Saturday = 6.
+        // (day + 6) % 7 shifts it so Monday = 0 ... Sunday = 6,
+        // giving the number of days since the most recent Monday.
         const daysSinceMonday = (today.getDay() + 6) % 7;
         start.setDate(today.getDate() - daysSinceMonday);
     } else if (dateRange === "Month") {
+        // Jump back to the first day of the current month.
         start.setDate(1);
     }
 
@@ -28,24 +74,52 @@ function getDateBounds(dateRange: ExpenseDateRange) {
     };
 }
 
+/**
+ * ExpenseCard component.
+ *
+ * Displays the total expense amount for the selected period, with a
+ * dropdown to switch between Week, Month, and Custom ranges.
+ *
+ * Requires an authenticated user (via `UserAuth()` context). When there is
+ * no session, the amount is reset to 0 and no request is made.
+ */
 function ExpenseCard() {
+    // Auth session from context; provides the access token for API calls.
     const { session } = UserAuth();
 
+    // ---- State ----------------------------------------------------------
+
+    /** Total expenses returned by the backend for the selected range. */
     const [amount, setAmount] = useState<number>(0);
+
+    /** Currently selected range option. Defaults to the current week. */
     const [dateRange, setDateRange] =
         useState<ExpenseDateRange>("Week");
 
+    /** Custom range inputs (YYYY-MM-DD). Only used when dateRange === "Custom". */
     const [customStartDate, setCustomStartDate] = useState("");
     const [customEndDate, setCustomEndDate] = useState("");
+
+    /** True while a request is in flight. */
     const [loading, setLoading] = useState(false);
+
+    /** User-facing error message; empty string means no error. */
     const [error, setError] = useState("");
 
+    // ---- Data fetching --------------------------------------------------
+
+    /**
+     * Fetches the expense total whenever the session or any date selection
+     * changes. Performs validation first, then calls the backend.
+     */
     useEffect(() => {
+        // Not logged in: nothing to fetch, show $0.00.
         if (!session) {
             setAmount(0);
             return;
         }
 
+        // Pick the dates: user-entered for "Custom", computed for presets.
         const { startDate, endDate } =
             dateRange === "Custom"
                 ? {
@@ -54,31 +128,39 @@ function ExpenseCard() {
                   }
                 : getDateBounds(dateRange);
 
+        // Custom range not fully filled in yet: wait for both dates.
         if (!startDate || !endDate) {
             setAmount(0);
             setError("");
             return;
         }
 
+        // Validation: YYYY-MM-DD strings compare correctly as plain strings.
         if (startDate > endDate) {
             setAmount(0);
             setError("Start date must be before end date.");
             return;
         }
 
+        // AbortController lets us cancel the request if the inputs change
+        // again before it finishes (prevents stale responses overwriting
+        // newer ones) or if the component unmounts.
         const controller = new AbortController();
 
+        /** Calls the backend and updates amount/loading/error state. */
         async function fetchExpenseAmount() {
             setLoading(true);
             setError("");
 
             try {
+                // Extra guard so TypeScript knows `session` is non-null
+                // inside this async closure.
                 if (!session) {
                     setAmount(0);
                     return;
                 }
 
-                // Send the selected date range to Spring Boot.
+                // Send the selected date range to Spring Boot as query params.
                 const params = new URLSearchParams({
                     startDate,
                     endDate,
@@ -89,25 +171,32 @@ function ExpenseCard() {
                     {
                         method: "GET",
                         headers: {
+                            // Supabase JWT, verified by the backend.
                             Authorization: `Bearer ${session.access_token}`,
                         },
                         signal: controller.signal,
                     }
                 );
 
+                // fetch() only rejects on network errors, so check HTTP status.
                 if (!response.ok) {
                     throw new Error("Failed to fetch expense amount.");
                 }
 
+                // The endpoint returns a plain number (the total).
                 const total: number = await response.json();
                 setAmount(total);
             } catch (err) {
+                // An aborted request is expected (a newer request replaced it),
+                // so don't show an error for it.
                 if (err instanceof Error && err.name === "AbortError") {
                     return;
                 }
 
                 setError("Could not load expenses.");
             } finally {
+                // Only clear loading if this request wasn't cancelled;
+                // otherwise the newer request is responsible for it.
                 if (!controller.signal.aborted) {
                     setLoading(false);
                 }
@@ -116,6 +205,8 @@ function ExpenseCard() {
 
         fetchExpenseAmount();
 
+        // Cleanup: cancel the in-flight request when dependencies change
+        // or the component unmounts.
         return () => controller.abort();
     }, [
         session,
@@ -124,12 +215,22 @@ function ExpenseCard() {
         customEndDate,
     ]);
 
+    // ---- Event handlers -------------------------------------------------
+
+    /**
+     * Called when the card is clicked (or activated via keyboard).
+     * Intended to navigate to the detailed expenses report.
+     */
     function handleCardClick() {
         // TODO: Navigate to the detailed expenses report.
         console.log("Open detailed expenses report");
     }
 
+    // ---- Render ---------------------------------------------------------
+
     return (
+        // The card acts as a button. role/tabIndex/onKeyDown make it
+        // accessible: focusable and activatable with Enter or Space.
         <div
             className="expense-card"
             role="button"
@@ -137,11 +238,13 @@ function ExpenseCard() {
             onClick={handleCardClick}
             onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
+                    // Prevent Space from scrolling the page.
                     event.preventDefault();
                     handleCardClick();
                 }
             }}
         >
+            {/* Header: title + range selector */}
             <div className="expense-card-header">
                 <h2>Expenses</h2>
 
@@ -154,6 +257,8 @@ function ExpenseCard() {
                             event.target.value as ExpenseDateRange
                         )
                     }
+                    // Stop the click from bubbling to the card, which would
+                    // otherwise trigger navigation when opening the dropdown.
                     onClick={(event) => event.stopPropagation()}
                 >
                     <option value="Week">Week</option>
@@ -162,9 +267,11 @@ function ExpenseCard() {
                 </select>
             </div>
 
+            {/* Custom range date pickers (only shown for "Custom") */}
             {dateRange === "Custom" && (
                 <div
                     className="expense-card-date-inputs"
+                    // Prevent clicks on the inputs from triggering the card click.
                     onClick={(event) => event.stopPropagation()}
                 >
                     <label>
@@ -172,6 +279,7 @@ function ExpenseCard() {
                         <input
                             type="date"
                             value={customStartDate}
+                            // Can't pick a start after the end date or in the future.
                             max={customEndDate || formatDate(new Date())}
                             onChange={(event) =>
                                 setCustomStartDate(event.target.value)
@@ -184,6 +292,7 @@ function ExpenseCard() {
                         <input
                             type="date"
                             value={customEndDate}
+                            // Can't pick an end before the start date or in the future.
                             min={customStartDate || undefined}
                             max={formatDate(new Date())}
                             onChange={(event) =>
@@ -194,6 +303,7 @@ function ExpenseCard() {
                 </div>
             )}
 
+            {/* Total: shows loading state, error, or the formatted amount */}
             <div className="expense-card-total">
                 {loading ? (
                     <p>Loading...</p>
@@ -201,6 +311,7 @@ function ExpenseCard() {
                     <p>{error}</p>
                 ) : (
                     <p>
+                        {/* Formats e.g. 1234.5 as "$1,234.50" */}
                         {amount.toLocaleString("en-US", {
                             style: "currency",
                             currency: "USD",
@@ -209,6 +320,7 @@ function ExpenseCard() {
                 )}
             </div>
 
+            {/* Footer: label for the period + call to action */}
             <p className="expense-card-footer">
                 {dateRange === "Week"
                     ? "This week"
