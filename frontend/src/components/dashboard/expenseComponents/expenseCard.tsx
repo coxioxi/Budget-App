@@ -19,6 +19,7 @@
 import type { ExpenseDateRange } from "../../../types/expense";
 import { UserAuth } from "../../../context/AuthContext";
 import { useEffect, useState } from "react";
+import ExpenseDetailsWindow from "./ExpenseDetailsWindow";
 import "./ExpenseCard.css";
 
 /**
@@ -108,6 +109,8 @@ function ExpenseCard() {
 
     /** User-facing error message; empty string means no error. */
     const [error, setError] = useState("");
+
+    const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
     // ---- Data fetching --------------------------------------------------
 
@@ -267,116 +270,128 @@ function ExpenseCard() {
      * Intended to navigate to the detailed expenses report.
      */
     function handleCardClick() {
-        // TODO: Navigate to the detailed expenses report.
-        console.log("Open detailed expenses report");
+        setIsDetailsOpen(true);
     }
 
     // ---- Render ---------------------------------------------------------
 
     return (
-        // The card acts as a button. role/tabIndex/onKeyDown make it
-        // accessible: focusable and activatable with Enter or Space.
-        <div
-            className="expense-card"
-            role="button"
-            tabIndex={0}
-            onClick={handleCardClick}
-            onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                    // Prevent Space from scrolling the page.
-                    event.preventDefault();
-                    handleCardClick();
-                }
-            }}
-        >
-            {/* Header: title + range selector */}
-            <div className="expense-card-header">
-                <h2>Expenses</h2>
-
-                <select
-                    id="date-range"
-                    name="date-range"
-                    value={dateRange}
-                    onChange={(event) =>
-                        setDateRange(
-                            event.target.value as ExpenseDateRange
-                        )
+        <>
+            {/* The card acts as a button. role/tabIndex/onKeyDown make it
+                accessible: focusable and activatable with Enter or Space. */}
+            <div
+                className="expense-card"
+                role="button"
+                tabIndex={0}
+                onClick={handleCardClick}
+                onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) {
+                        return;
                     }
-                    // Stop the click from bubbling to the card, which would
-                    // otherwise trigger navigation when opening the dropdown.
-                    onClick={(event) => event.stopPropagation()}
-                >
-                    <option value="Week">Week</option>
-                    <option value="Month">Month</option>
-                    <option value="Year">Year</option>
-                    <option value="All">All</option>
-                    <option value="Custom">Custom</option>
-                </select>
-            </div>
 
-            {/* Custom range date pickers (only shown for "Custom") */}
-            {dateRange === "Custom" && (
-                <div
-                    className="expense-card-date-inputs"
-                    // Prevent clicks on the inputs from triggering the card click.
-                    onClick={(event) => event.stopPropagation()}
-                >
-                    <label>
-                        From
-                        <input
-                            type="date"
-                            value={customStartDate}
-                            // Can't pick a start after the end date or in the future.
-                            max={customEndDate || formatDate(new Date())}
-                            onChange={(event) =>
-                                setCustomStartDate(event.target.value)
-                            }
-                        />
-                    </label>
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        handleCardClick();
+                    }
+                }}
+            >
+                {/* Header: title + range selector */}
+                <div className="expense-card-header">
+                    <h2>Expenses</h2>
 
-                    <label>
-                        To
-                        <input
-                            type="date"
-                            value={customEndDate}
-                            // Can't pick an end before the start date or in the future.
-                            min={customStartDate || undefined}
-                            max={formatDate(new Date())}
-                            onChange={(event) =>
-                                setCustomEndDate(event.target.value)
-                            }
-                        />
-                    </label>
+                    <select
+                        id="date-range"
+                        name="date-range"
+                        value={dateRange}
+                        onChange={(event) =>
+                            setDateRange(
+                                event.target.value as ExpenseDateRange
+                            )
+                        }
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <option value="Week">Week</option>
+                        <option value="Month">Month</option>
+                        <option value="Year">Year</option>
+                        <option value="All">All</option>
+                        <option value="Custom">Custom</option>
+                    </select>
                 </div>
-            )}
 
-            {/* Total: shows loading state, error, or the formatted amount */}
-            <div className="expense-card-total">
-                {loading ? (
-                    <p>Loading...</p>
-                ) : error ? (
-                    <p>{error}</p>
-                ) : (
-                    <p>
-                        {/* Formats e.g. 1234.5 as "$1,234.50" */}
-                        {amount.toLocaleString("en-US", {
-                            style: "currency",
-                            currency: "USD",
-                        })}
-                    </p>
+                {/* Custom range date pickers (only shown for "Custom") */}
+                {dateRange === "Custom" && (
+                    <div
+                        className="expense-card-date-inputs"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <label>
+                            From
+                            <input
+                                type="date"
+                                value={customStartDate}
+                                max={customEndDate || formatDate(new Date())}
+                                onChange={(event) =>
+                                    setCustomStartDate(event.target.value)
+                                }
+                            />
+                        </label>
+
+                        <label>
+                            To
+                            <input
+                                type="date"
+                                value={customEndDate}
+                                min={customStartDate || undefined}
+                                max={formatDate(new Date())}
+                                onChange={(event) =>
+                                    setCustomEndDate(event.target.value)
+                                }
+                            />
+                        </label>
+                    </div>
                 )}
+
+                {/* Total: shows loading state, error, or the formatted amount */}
+                <div className="expense-card-total">
+                    {loading ? (
+                        <p></p>
+                    ) : error ? (
+                        <p>{error}</p>
+                    ) : (
+                        <p>
+                            {amount.toLocaleString("en-US", {
+                                style: "currency",
+                                currency: "USD",
+                            })}
+                        </p>
+                    )}
+                </div>
+
+                {/* Footer: label for the period + call to action */}
+                <p className="expense-card-footer">
+                    {dateRange === "Week"
+                        ? "This week"
+                        : dateRange === "Month"
+                        ? "This month"
+                        : "Selected period"}
+                    {" · "}View report →
+                </p>
             </div>
 
-            {/* Footer: label for the period + call to action */}
-            <p className="expense-card-footer">
-                {dateRange === "Week"
-                    ? "This week"
-                    : dateRange === "Month"
-                      ? "This month"
-                      : "Selected period"}
-                {" · "}View report →
-            </p>
-        </div>
+            {/* Render the details modal when the card is clicked */}
+            {isDetailsOpen && (
+                <ExpenseDetailsWindow
+                    amount={amount}
+                    dateRange={dateRange}
+                    onDateRangeChange={setDateRange}
+                    customStartDate={customStartDate}
+                    customEndDate={customEndDate}
+                    onCustomStartDateChange={setCustomStartDate}
+                    onCustomEndDateChange={setCustomEndDate}
+                    onClose={() => setIsDetailsOpen(false)}
+                />
+            )}
+        </>
     );
 }
 
