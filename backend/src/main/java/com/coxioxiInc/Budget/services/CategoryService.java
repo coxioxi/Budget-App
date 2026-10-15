@@ -6,6 +6,7 @@ import com.coxioxiInc.Budget.repositories.CategoryRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.awt.*;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,6 +27,7 @@ public class CategoryService {
 
         category.setUserId(userId);
         category.setName(request.getName());
+        category.setColor(request.getColor());
 
         return repository.save(category);
     }
@@ -38,6 +40,7 @@ public class CategoryService {
 
         Category category = repository.findByIdAndUserId(categoryId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
         category.setName(request.getName());
+        category.setColor(request.getColor());
 
         return repository.save(category);
     }
