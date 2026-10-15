@@ -1,6 +1,8 @@
 export type ExpenseDateRange = 
 | "Week" 
 | "Month" 
+| "Year"
+| "All"
 | "Custom";
 
 export type Expense = {

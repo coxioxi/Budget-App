@@ -75,7 +75,7 @@ const IncomeForm = ({ onClose, onIncomeCreated }: incomeFormProps) => {
     const [amount, setAmount] = useState("");
 
     /** Controlled value of the "Frequency" select. Defaults to "MONTHLY". */
-    const [frequency, setFrequency] = useState<IncomeFrequency>("MONTHLY");
+    const [frequency, setFrequency] = useState<IncomeFrequency>("WEEKLY");
 
     /** Controlled value of the "Date" input, as a `YYYY-MM-DD` string. */
     const [date, setDate] = useState("");

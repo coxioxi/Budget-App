@@ -66,6 +66,9 @@ function getDateBounds(dateRange: ExpenseDateRange) {
     } else if (dateRange === "Month") {
         // Jump back to the first day of the current month.
         start.setDate(1);
+    } else if (dateRange === "Year") {
+        // Jump back to the first day of the current year.
+        start.setMonth(0, 1);
     }
 
     return {
@@ -119,6 +122,53 @@ function ExpenseCard() {
             return;
         }
 
+        // AbortController lets us cancel the request if the inputs change
+        // again before it finishes (prevents stale responses overwriting
+        // newer ones) or if the component unmounts.
+        const controller = new AbortController();
+
+        // Calls the backend end point responsible for calculating the total expenses regardless of the date range.
+        const fetchTotalExpenseAmount = async () => {
+            setLoading(true);
+            setError("");
+
+            try {
+                if (!session) {
+                    setAmount(0);
+                    return;
+                }
+                const response = await fetch(
+                    `http://localhost:8080/api/expense/total`,
+                    {
+                        method: "GET",
+                        headers: {
+                            Authorization: `Bearer ${session.access_token}`,
+                        },
+                        signal: controller.signal,
+                    }
+                );
+                if (!response.ok) {
+                    throw new Error("Failed to fetch expense amount.");
+                }
+                const total: number = await response.json();
+                setAmount(total);
+            } catch (err) {
+                if (err instanceof Error && err.name === "AbortError") {
+                    return;
+                }
+                setError("Could not load expenses.");
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        if (dateRange === "All") {
+            fetchTotalExpenseAmount();
+            return;
+        }
+
         // Pick the dates: user-entered for "Custom", computed for presets.
         const { startDate, endDate } =
             dateRange === "Custom"
@@ -141,11 +191,6 @@ function ExpenseCard() {
             setError("Start date must be before end date.");
             return;
         }
-
-        // AbortController lets us cancel the request if the inputs change
-        // again before it finishes (prevents stale responses overwriting
-        // newer ones) or if the component unmounts.
-        const controller = new AbortController();
 
         /** Calls the backend and updates amount/loading/error state. */
         async function fetchExpenseAmount() {
@@ -263,6 +308,8 @@ function ExpenseCard() {
                 >
                     <option value="Week">Week</option>
                     <option value="Month">Month</option>
+                    <option value="Year">Year</option>
+                    <option value="All">All</option>
                     <option value="Custom">Custom</option>
                 </select>
             </div>
