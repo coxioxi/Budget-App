@@ -1,12 +1,17 @@
 import { useState } from "react";
 import type { Category } from "../../../types/category";
+import type { Expense } from "../../../types/expense";
+import ExpenseItem from "./ExpenseItem";
+import "./ExpenseCategorySection.css";
 
 interface ExpenseCategorySectionProps {
     category: Category;
+    expenses: Expense[];
 }
 
 function ExpenseCategorySection({
     category,
+    expenses,
 }: ExpenseCategorySectionProps) {
     const [isExpanded, setIsExpanded] = useState(false);
 
@@ -40,7 +45,30 @@ function ExpenseCategorySection({
 
             {isExpanded && (
                 <div className="expense-category-items">
-                    {/* Future expense items will be rendered here. */}
+                    {expenses.length === 0 ? (
+                        <p className="expense-category-empty">
+                            No expenses in this category.
+                        </p>
+                    ) : (
+                        expenses.map((expense) => (
+                            <ExpenseItem
+                                key={expense.id}
+                                expense={expense}
+                                onEdit={(selectedExpense) => {
+                                    console.log(
+                                        "Prepare to edit:",
+                                        selectedExpense.id
+                                    );
+                                }}
+                                onDelete={(selectedExpense) => {
+                                    console.log(
+                                        "Prepare to delete:",
+                                        selectedExpense.id
+                                    );
+                                }}
+                            />
+                        ))
+                    )}
                 </div>
             )}
         </section>

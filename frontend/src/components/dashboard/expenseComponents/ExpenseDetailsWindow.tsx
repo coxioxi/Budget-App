@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import type { Category } from "../../../types/category";
 import type { ExpenseDateRange } from "../../../types/expense";
+import type { Expense } from "../../../types/expense";
 import ExpenseCategorySection from "./ExpenseCategorySection";
 import "./ExpenseDetailsWindow.css";
 
@@ -52,8 +53,11 @@ function ExpenseDetailsWindow({
 
     const [activeTab, setActiveTab] = useState<ExpenseTab>("Non-Fixed");
     const [categories, setCategories] = useState<Category[]>([]);
+    const [expenses, setExpenses] = useState<Expense[]>([]);
     const [loadingCategories, setLoadingCategories] = useState(true);
     const [categoryError, setCategoryError] = useState("");
+    const [loadingExpenses, setLoadingExpenses] = useState(true);
+    const [expenseError, setExpenseError] = useState("");
 
     useEffect(() => {
         const controller = new AbortController();
@@ -107,6 +111,58 @@ function ExpenseDetailsWindow({
         return () => controller.abort();
     }, [session]);
 
+    useEffect(() => {
+        const controller = new AbortController();
+
+        async function fetchExpenses() {
+            if (!session) {
+                setExpenses([]);
+                setLoadingExpenses(false);
+                return;
+            }
+
+            setLoadingExpenses(true);
+            setExpenseError("");
+
+            try {
+                const response = await fetch(
+                    "http://localhost:8080/api/expense",
+                    {
+                        method: "GET",
+                        headers: {
+                            Authorization: `Bearer ${session.access_token}`,
+                        },
+                        signal: controller.signal,
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch expenses.");
+                }
+
+                const data: Expense[] = await response.json();
+                setExpenses(data);
+            } catch (error) {
+                if (
+                    error instanceof Error &&
+                    error.name === "AbortError"
+                ) {
+                    return;
+                }
+
+                setExpenseError("Could not load expenses.");
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoadingExpenses(false);
+                }
+            }
+        }
+
+        void fetchExpenses();
+
+        return () => controller.abort();
+    }, [session]);
+
     // Close the window when Escape is pressed.
     useEffect(() => {
         function handleKeyDown(event: KeyboardEvent) {
@@ -121,6 +177,22 @@ function ExpenseDetailsWindow({
             window.removeEventListener("keydown", handleKeyDown);
         };
     }, [onClose]);
+
+    const filteredExpenses = expenses.filter((expense) => {
+        switch (activeTab) {
+            case "Non-Fixed":
+                return !expense.is_fixed && !expense.is_credit;
+
+            case "Fixed":
+                return expense.is_fixed && !expense.is_credit;
+
+            case "Credit Card":
+                return expense.is_credit;
+
+            default:
+                return true;
+        }
+    });
 
     return (
         <div
@@ -255,13 +327,17 @@ function ExpenseDetailsWindow({
                         </button>
                     </header>
 
-                    {loadingCategories ? (
+                    {loadingCategories || loadingExpenses ? (
                         <p className="expense-details-message">
-                            Loading categories...
+                            Loading expenses and categories...
                         </p>
                     ) : categoryError ? (
                         <p className="expense-details-error">
                             {categoryError}
+                        </p>
+                    ) : expenseError ? (
+                        <p className="expense-details-error">
+                            {expenseError}
                         </p>
                     ) : categories.length === 0 ? (
                         <p className="expense-details-message">
@@ -269,12 +345,19 @@ function ExpenseDetailsWindow({
                         </p>
                     ) : (
                         <div className="expense-category-list">
-                            {categories.map((category) => (
-                                <ExpenseCategorySection
-                                    key={category.id}
-                                    category={category}
-                                />
-                            ))}
+                            {categories.map((category) => {
+                                const categoryExpenses = filteredExpenses.filter(
+                                    (expense) => expense.category_id === category.id
+                                );
+
+                                return (
+                                    <ExpenseCategorySection
+                                        key={category.id}
+                                        category={category}
+                                        expenses={categoryExpenses}
+                                    />
+                                );
+                            })}
                         </div>
                     )}
                 </section>

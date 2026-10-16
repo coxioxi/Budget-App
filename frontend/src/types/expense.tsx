@@ -1,3 +1,5 @@
+import type { Category } from "./category";
+
 export type ExpenseDateRange = 
 | "Week" 
 | "Month" 
@@ -9,6 +11,7 @@ export type Expense = {
     id: string;
     description: string;
     amount: number;
+    category_id: string;
     date: string;
     dueDate?: string;
     is_credit: boolean;

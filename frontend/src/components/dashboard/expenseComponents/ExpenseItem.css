@@ -1,0 +1,142 @@
+
+.expense-item {
+    position: relative;
+    display: flex;
+    overflow: visible;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border-bottom: 1px solid #e5e7eb;
+    background: #fff;
+}
+
+.expense-item:last-child {
+    border-bottom: none;
+}
+
+.expense-item-main {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    min-width: 0;
+}
+
+.expense-item-amount {
+    font-weight: 700;
+    white-space: nowrap;
+    color: #222;
+}
+
+.expense-item-description {
+    flex: 1 1 120px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: #374151;
+}
+
+.expense-item-date,
+.expense-item-due-date {
+    font-size: 0.85rem;
+    color: #6b7280;
+    white-space: nowrap;
+}
+
+.expense-item-actions {
+    position: relative;
+    flex-shrink: 0;
+    align-self: center;
+}
+
+.expense-item-menu-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #4b5563;
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+
+.expense-item-menu-button:hover {
+    background: #f3f4f6;
+}
+
+.expense-item-menu-button:focus-visible,
+.expense-item-menu button:focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: 2px;
+}
+
+.expense-item-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    width: 140px;
+    padding: 4px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
+}
+
+.expense-item-menu button {
+    width: 100%;
+    padding: 9px 10px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: #374151;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+.expense-item-menu button:hover {
+    background: #f3f4f6;
+}
+
+.expense-item-menu .expense-item-delete-action {
+    color: #dc2626;
+}
+
+.expense-item-menu .expense-item-delete-action:hover {
+    background: #fef2f2;
+}
+
+@media (max-width: 480px) {
+    .expense-item {
+        gap: 6px;
+        padding: 10px 6px;
+    }
+
+    .expense-item-main {
+        gap: 5px 8px;
+    }
+
+    .expense-item-description {
+        flex-basis: 100%;
+        order: 2;
+    }
+
+    .expense-item-date {
+        order: 3;
+    }
+
+    .expense-item-due-date {
+        flex-basis: 100%;
+        order: 4;
+    }
+}
