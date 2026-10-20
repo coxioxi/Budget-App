@@ -346,6 +346,7 @@ function ExpenseDetailsWindow({
                             >
                                 <div onMouseDown={(event) => event.stopPropagation()}>
                                     <ExpenseForm
+                                        activeTab={activeTab}
                                         onClose={() => setShowExpenseForm(false)}
                                         onExpenseCreated={refreshExpenses}
                                     />

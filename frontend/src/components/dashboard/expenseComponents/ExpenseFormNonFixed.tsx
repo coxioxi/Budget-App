@@ -4,14 +4,18 @@ import type { Category } from "../../../types/category";
 import type { CreateExpenseRequest } from "../../../types/expense";
 import "./ExpenseForm.css";
 
+type ExpenseTab = "Non-Fixed" | "Fixed" | "Credit Card";
+
 interface ExpenseFormProps {
     onClose: () => void;
     onExpenseCreated: () => Promise<void>;
+    activeTab: ExpenseTab;
 }
 
 function ExpenseForm({
     onClose,
     onExpenseCreated,
+    activeTab,
 }: ExpenseFormProps) {
     const { session } = UserAuth();
 
@@ -80,6 +84,9 @@ function ExpenseForm({
     }, [session]);
 
     const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
+        const isFixed = activeTab === "Fixed";
+        const isCredit = activeTab === "Credit Card";
+
         e.preventDefault();
         setError("");
 
@@ -101,9 +108,9 @@ function ExpenseForm({
             category_id: categoryId,
             date: date,
             dueDate: undefined,
-            isCredit: false,
+            isCredit: isCredit,
+            isFixed: isFixed,
             isPaid: true,
-            isFixed: false,
         };
 
         setIsSubmitting(true);

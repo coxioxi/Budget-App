@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import "./ExpenseItem.css";
 import type { Expense } from "../../../types/expense";
@@ -8,6 +7,8 @@ interface ExpenseItemProps {
     onEdit?: (expense: Expense) => void;
     onDelete?: (expense: Expense) => void;
 }
+
+const EXPENSE_MENU_EVENT = "expense-menu-open";
 
 function formatDisplayDate(date: string): string {
     // Parse date-only values in local time to avoid timezone shifts.
@@ -55,12 +56,24 @@ function ExpenseItem({
             }
         }
 
+        function handleOtherMenuOpen() {
+            setIsMenuOpen(false);
+        }
+
         document.addEventListener("mousedown", handleOutsideClick);
         document.addEventListener("keydown", handleEscape);
+        document.addEventListener(
+            EXPENSE_MENU_EVENT,
+            handleOtherMenuOpen
+        );
 
         return () => {
             document.removeEventListener("mousedown", handleOutsideClick);
             document.removeEventListener("keydown", handleEscape);
+            document.removeEventListener(
+                EXPENSE_MENU_EVENT,
+                handleOtherMenuOpen
+            );
         };
     }, [isMenuOpen]);
 
@@ -72,6 +85,15 @@ function ExpenseItem({
     function handleDelete() {
         setIsMenuOpen(false);
         onDelete?.(expense);
+    }
+
+    function handleMenuToggle() {
+        if (isMenuOpen) {
+            setIsMenuOpen(false);
+        } else {
+            document.dispatchEvent(new Event(EXPENSE_MENU_EVENT));
+            setIsMenuOpen(true);
+        }
     }
 
     return (
@@ -114,7 +136,7 @@ function ExpenseItem({
                     aria-label={`Actions for ${expense.description}`}
                     aria-haspopup="menu"
                     aria-expanded={isMenuOpen}
-                    onClick={() => setIsMenuOpen((open) => !open)}
+                    onClick={handleMenuToggle}
                 >
                     ⋮
                 </button>
