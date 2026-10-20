@@ -32,7 +32,7 @@ function ExpenseItem({
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
 
-    const showDueDate = expense.is_fixed || expense.is_credit;
+    const showDueDate = expense.isFixed || expense.isCredit;
 
     useEffect(() => {
         if (!isMenuOpen) {

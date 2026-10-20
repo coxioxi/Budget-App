@@ -112,18 +112,27 @@
 }
 
 .expense-add-button {
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
     width: 40px;
     height: 40px;
     flex-shrink: 0;
+
     border: 0;
     border-radius: 10px;
     background: #2563eb;
     color: #ffffff;
+
     font-size: 1.75rem;
     line-height: 1;
+    padding: 0;
     cursor: pointer;
+}
+
+.expense-add-button {
+    padding-bottom: 3px;
 }
 
 .expense-add-button:hover {

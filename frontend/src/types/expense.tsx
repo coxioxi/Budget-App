@@ -7,14 +7,26 @@ export type ExpenseDateRange =
 | "All"
 | "Custom";
 
-export type Expense = {
+export interface Expense {
     id: string;
+    amount: number;
+    category: Category;
+    date: string;
+    dueDate?: string;
+    description: string;
+    isFixed: boolean;
+    isCredit: boolean;
+    isPaid: boolean;
+    userId: string;
+}
+
+export type CreateExpenseRequest = {
     description: string;
     amount: number;
     category_id: string;
     date: string;
+    isCredit: boolean;
+    isPaid: boolean;
+    isFixed: boolean;
     dueDate?: string;
-    is_credit: boolean;
-    is_paid: boolean;
-    is_fixed: boolean;
-}
+};

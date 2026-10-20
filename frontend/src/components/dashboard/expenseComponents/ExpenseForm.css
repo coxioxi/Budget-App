@@ -1,0 +1,128 @@
+
+.expense-form {
+    width: 450px;
+    max-width: 100%;
+    padding: 28px;
+
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 16px 14px;
+
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+
+    box-sizing: border-box;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+}
+
+.expense-form h2 {
+    grid-column: 1 / -1;
+
+    margin: 0 0 8px;
+
+    font-size: 24px;
+    color: #222;
+}
+
+.expense-form label {
+    align-self: center;
+
+    font-size: 14px;
+    font-weight: 600;
+    color: #444;
+}
+
+.expense-form input,
+.expense-form select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+
+    padding: 10px 12px;
+
+    border: 1px solid #ccc;
+    border-radius: 8px;
+
+    font-size: 15px;
+    font-family: inherit;
+    color: #222;
+    background: white;
+
+    outline: none;
+}
+
+.expense-form input:focus,
+.expense-form select:focus {
+    border-color: #555;
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08);
+}
+
+.expense-form input:disabled,
+.expense-form select:disabled {
+    background: #f3f4f6;
+    color: #888;
+    cursor: not-allowed;
+}
+
+.expense-form button[type="submit"] {
+    grid-column: 1 / -1;
+
+    margin-top: 8px;
+    padding: 11px 16px;
+
+    border: none;
+    border-radius: 8px;
+
+    background: #222;
+    color: white;
+
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+
+    cursor: pointer;
+
+    transition: background 0.2s ease,
+                transform 0.2s ease;
+}
+
+.expense-form button[type="submit"]:hover:not(:disabled) {
+    background: #333;
+}
+
+.expense-form button[type="submit"]:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.expense-form button[type="submit"]:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.expense-form-error {
+    grid-column: 1 / -1;
+
+    margin: 0;
+    color: #dc2626;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+@media (max-width: 480px) {
+    .expense-form {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 20px;
+    }
+
+    .expense-form label {
+        margin-top: 4px;
+    }
+
+    .expense-form h2,
+    .expense-form button[type="submit"],
+    .expense-form-error {
+        grid-column: 1;
+    }
+}

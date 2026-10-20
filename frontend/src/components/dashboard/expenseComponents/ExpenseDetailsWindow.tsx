@@ -1,11 +1,12 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import type { Category } from "../../../types/category";
 import type { ExpenseDateRange } from "../../../types/expense";
 import type { Expense } from "../../../types/expense";
 import ExpenseCategorySection from "./ExpenseCategorySection";
 import "./ExpenseDetailsWindow.css";
+import ExpenseForm from "./ExpenseFormNonFixed";
 
 type ExpenseTab = "Non-Fixed" | "Fixed" | "Credit Card";
 
@@ -58,6 +59,7 @@ function ExpenseDetailsWindow({
     const [categoryError, setCategoryError] = useState("");
     const [loadingExpenses, setLoadingExpenses] = useState(true);
     const [expenseError, setExpenseError] = useState("");
+    const [showExpenseForm, setShowExpenseForm] = useState(false);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -111,10 +113,8 @@ function ExpenseDetailsWindow({
         return () => controller.abort();
     }, [session]);
 
-    useEffect(() => {
-        const controller = new AbortController();
-
-        async function fetchExpenses() {
+    const fetchExpenses = useCallback(
+        async (signal?: AbortSignal): Promise<void> => {
             if (!session) {
                 setExpenses([]);
                 setLoadingExpenses(false);
@@ -132,7 +132,7 @@ function ExpenseDetailsWindow({
                         headers: {
                             Authorization: `Bearer ${session.access_token}`,
                         },
-                        signal: controller.signal,
+                        signal,
                     }
                 );
 
@@ -152,16 +152,25 @@ function ExpenseDetailsWindow({
 
                 setExpenseError("Could not load expenses.");
             } finally {
-                if (!controller.signal.aborted) {
+                if (!signal?.aborted) {
                     setLoadingExpenses(false);
                 }
             }
-        }
+        },
+        [session]
+    );
 
-        void fetchExpenses();
+    useEffect(() => {
+        const controller = new AbortController();
+
+        void fetchExpenses(controller.signal);
 
         return () => controller.abort();
-    }, [session]);
+    }, [fetchExpenses]);
+
+    const refreshExpenses = useCallback(async () => {
+        await fetchExpenses();
+    }, [fetchExpenses]);
 
     // Close the window when Escape is pressed.
     useEffect(() => {
@@ -181,13 +190,13 @@ function ExpenseDetailsWindow({
     const filteredExpenses = expenses.filter((expense) => {
         switch (activeTab) {
             case "Non-Fixed":
-                return !expense.is_fixed && !expense.is_credit;
+                return !expense.isFixed && !expense.isCredit;
 
             case "Fixed":
-                return expense.is_fixed && !expense.is_credit;
+                return expense.isFixed && !expense.isCredit;
 
             case "Credit Card":
-                return expense.is_credit;
+                return expense.isCredit;
 
             default:
                 return true;
@@ -321,10 +330,28 @@ function ExpenseDetailsWindow({
                             type="button"
                             className="expense-add-button"
                             aria-label={`Add ${activeTab.toLowerCase()} expense`}
-                            title="Add expense (coming later)"
+                            onClick={() => setShowExpenseForm(true)}
                         >
                             +
                         </button>
+
+                        {showExpenseForm && (
+                            <div
+                                className="form-backdrop"
+                                onMouseDown={(event) => {
+                                    if (event.target === event.currentTarget) {
+                                        setShowExpenseForm(false);
+                                    }
+                                }}
+                            >
+                                <div onMouseDown={(event) => event.stopPropagation()}>
+                                    <ExpenseForm
+                                        onClose={() => setShowExpenseForm(false)}
+                                        onExpenseCreated={refreshExpenses}
+                                    />
+                                </div>
+                            </div>
+                        )}
                     </header>
 
                     {loadingCategories || loadingExpenses ? (
@@ -347,8 +374,8 @@ function ExpenseDetailsWindow({
                         <div className="expense-category-list">
                             {categories.map((category) => {
                                 const categoryExpenses = filteredExpenses.filter(
-                                    (expense) => expense.category_id === category.id
-                                );
+                                (expense) => expense.category?.id === category.id
+                            );
 
                                 return (
                                     <ExpenseCategorySection
