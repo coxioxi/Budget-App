@@ -11,7 +11,7 @@ public class SaveCategoryRequest {
         this.name = name;
     }
 
-    public void setColor(Color color) {this.color = color;}
+    public void setColor(String color) {this.color = Color.decode(color);}
 
     public String getName() {
         return name;

@@ -37,6 +37,8 @@ public class Category {
         this.color = color;
     }
 
+    public UUID getId() {return id;}
+
     public Color getColor() {
         return color;
     }

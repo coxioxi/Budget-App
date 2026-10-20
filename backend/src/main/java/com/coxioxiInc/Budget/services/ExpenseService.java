@@ -35,7 +35,7 @@ public class ExpenseService {
         expense.setCategory(category);
         expense.setAmount(request.getAmount());
         expense.setCredit(request.isCredit());
-        expense.setDate(request.getDateTime());
+        expense.setDate(request.getDate());
         expense.setDescription(request.getDescription());
         expense.setFixed(request.isFixed());
         expense.setPaid(request.isPaid());
@@ -53,7 +53,7 @@ public class ExpenseService {
         expense.setCategory(category);
         expense.setAmount(request.getAmount());
         expense.setCredit(request.isCredit());
-        expense.setDate(request.getDateTime());
+        expense.setDate(request.getDate());
         expense.setDescription(request.getDescription());
         expense.setFixed(request.isFixed());
         expense.setPaid(request.isPaid());

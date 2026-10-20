@@ -10,7 +10,7 @@ import java.util.UUID;
 public class SaveExpenseRequest {
     private UUID userid;
     private UUID categoryId;
-    private LocalDate dateTime;
+    private LocalDate date;
     private LocalDate dueDate;
     private BigDecimal amount;
     private String description;
@@ -28,12 +28,12 @@ public class SaveExpenseRequest {
         this.userid = userid;
     }
 
-    public void setCategoryId(UUID categoryId) {
-        this.categoryId = categoryId;
+    public void setCategoryId(String categoryId) {
+        this.categoryId = UUID.fromString(categoryId);
     }
 
-    public void setDateTime(LocalDate dateTime) {
-        this.dateTime = dateTime;
+    public void setDate(LocalDate date) {
+        this.date = date;
     }
 
     public void setDueDate(LocalDate dueDate) {
@@ -68,8 +68,8 @@ public class SaveExpenseRequest {
         return categoryId;
     }
 
-    public LocalDate getDateTime() {
-        return dateTime;
+    public LocalDate getDate() {
+        return date;
     }
 
     public LocalDate getDueDate() {
