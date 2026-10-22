@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -34,11 +33,11 @@ public class ExpenseService {
         expense.setUserId(userId);
         expense.setCategory(category);
         expense.setAmount(request.getAmount());
-        expense.setCredit(request.isCredit());
+        expense.setIsCredit(request.isCredit());
         expense.setDate(request.getDate());
         expense.setDescription(request.getDescription());
-        expense.setFixed(request.isFixed());
-        expense.setPaid(request.isPaid());
+        expense.setIsFixed(request.isFixed());
+        expense.setIsPaid(request.isPaid());
 
         return repository.save(expense);
     }
@@ -52,11 +51,11 @@ public class ExpenseService {
         expense.setUserId(userId);
         expense.setCategory(category);
         expense.setAmount(request.getAmount());
-        expense.setCredit(request.isCredit());
+        expense.setIsCredit(request.isCredit());
         expense.setDate(request.getDate());
         expense.setDescription(request.getDescription());
-        expense.setFixed(request.isFixed());
-        expense.setPaid(request.isPaid());
+        expense.setIsFixed(request.isFixed());
+        expense.setIsPaid(request.isPaid());
 
         return repository.save(expense);
     }

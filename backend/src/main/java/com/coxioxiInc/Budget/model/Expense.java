@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
@@ -25,9 +24,17 @@ public class Expense {
     private LocalDate dueDate;
 
     private BigDecimal amount;
+
+    @Column(name = "isPaid")
     private boolean isPaid;
+
+    @Column(name = "isFixed")
     private boolean isFixed;
+
+    @Column(name = "isCredit")
     private boolean isCredit;
+
+
     private String description;
 
     public UUID getId() {return id;}
@@ -52,15 +59,15 @@ public class Expense {
         return amount;
     }
 
-    public boolean isPaid() {
+    public boolean getIsPaid() {
         return isPaid;
     }
 
-    public boolean isFixed() {
+    public boolean getIsFixed() {
         return isFixed;
     }
 
-    public boolean isCredit() {
+    public boolean getIsCredit() {
         return isCredit;
     }
 
@@ -88,16 +95,16 @@ public class Expense {
         this.amount = amount;
     }
 
-    public void setPaid(boolean paid) {
-        isPaid = paid;
+    public void setIsPaid(boolean isPaid) {
+        this.isPaid = isPaid;
     }
 
-    public void setFixed(boolean fixed) {
-        isFixed = fixed;
+    public void setIsFixed(boolean isFixed) {
+        this.isFixed = isFixed;
     }
 
-    public void setCredit(boolean credit) {
-        isCredit = credit;
+    public void setIsCredit(boolean isCredit) {
+        this.isCredit = isCredit;
     }
 
     public void setDescription(String description) {
