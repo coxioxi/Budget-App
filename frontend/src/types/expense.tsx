@@ -7,7 +7,7 @@ export type ExpenseDateRange =
 | "All"
 | "Custom";
 
-export interface Expense {
+export type Expense = {
     id: string;
     amount: number;
     category: Category;
