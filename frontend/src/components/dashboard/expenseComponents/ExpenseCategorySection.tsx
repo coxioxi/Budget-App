@@ -1,19 +1,67 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { UserAuth } from "../../../context/AuthContext";
 import type { Category } from "../../../types/category";
-import type { Expense } from "../../../types/expense";
+import type { Expense, ExpenseTab } from "../../../types/expense";
 import ExpenseItem from "./ExpenseItem";
 import "./ExpenseCategorySection.css";
 
 interface ExpenseCategorySectionProps {
     category: Category;
     expenses: Expense[];
+    activeTab: ExpenseTab;
+    onExpenseDeleted: () => Promise<void>;
+    onPaidChange?: (expense: Expense, isPaid: boolean) => void;
 }
 
 function ExpenseCategorySection({
     category,
     expenses,
+    activeTab,
+    onPaidChange,
+    onExpenseDeleted,
 }: ExpenseCategorySectionProps) {
     const [isExpanded, setIsExpanded] = useState(false);
+    const { session } = UserAuth();
+
+    
+    const handleDelete = useCallback(
+        async (selectedExpense: Expense) => {
+            if (!session) {
+                console.error("No session available.");
+                return;
+            }
+
+            const confirmed = window.confirm(
+                `Are you sure you want to delete "${selectedExpense.description}"?`
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            try {
+                const response = await fetch(
+                    `http://localhost:8080/api/expense/${selectedExpense.id}`,
+                    {
+                        method: "DELETE",
+                        headers: {
+                            Authorization: `Bearer ${session.access_token}`,
+                        },
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to delete expense.");
+                }
+
+                await onExpenseDeleted();
+            } catch (err) {
+                console.error(err);
+            }
+        },
+        [session, onExpenseDeleted]
+    );
+
 
     return (
         <section className="expense-category-section">
@@ -54,6 +102,8 @@ function ExpenseCategorySection({
                             <ExpenseItem
                                 key={expense.id}
                                 expense={expense}
+                                activeTab={activeTab}
+                                onPaidChange={onPaidChange}
                                 onEdit={(selectedExpense) => {
                                     console.log(
                                         "Prepare to edit:",
@@ -61,11 +111,9 @@ function ExpenseCategorySection({
                                     );
                                 }}
                                 onDelete={(selectedExpense) => {
-                                    console.log(
-                                        "Prepare to delete:",
-                                        selectedExpense.id
-                                    );
+                                    handleDelete(selectedExpense);
                                 }}
+
                             />
                         ))
                     )}

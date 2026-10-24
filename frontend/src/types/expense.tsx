@@ -25,8 +25,13 @@ export type CreateExpenseRequest = {
     amount: number;
     category_id: string;
     date: string;
+    dueDate: string | null;
     isCredit: boolean;
     isPaid: boolean;
     isFixed: boolean;
-    dueDate?: string;
 };
+
+export type ExpenseTab = 
+    | "Non-Fixed" 
+    | "Fixed" 
+    | "Credit Card";

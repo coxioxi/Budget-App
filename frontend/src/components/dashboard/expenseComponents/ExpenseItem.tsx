@@ -1,17 +1,19 @@
+
 import { useEffect, useRef, useState } from "react";
 import "./ExpenseItem.css";
-import type { Expense } from "../../../types/expense";
+import type { Expense, ExpenseTab } from "../../../types/expense";
 
 interface ExpenseItemProps {
     expense: Expense;
     onEdit?: (expense: Expense) => void;
     onDelete?: (expense: Expense) => void;
+    onPaidChange?: (expense: Expense, isPaid: boolean) => void;
+    activeTab: ExpenseTab;
 }
 
 const EXPENSE_MENU_EVENT = "expense-menu-open";
 
 function formatDisplayDate(date: string): string {
-    // Parse date-only values in local time to avoid timezone shifts.
     const parsedDate = new Date(`${date}T00:00:00`);
 
     if (Number.isNaN(parsedDate.getTime())) {
@@ -29,11 +31,14 @@ function ExpenseItem({
     expense,
     onEdit,
     onDelete,
+    onPaidChange,
+    activeTab,
 }: ExpenseItemProps) {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
 
     const showDueDate = expense.isFixed || expense.isCredit;
+    const showPaidCheckbox = activeTab === "Fixed";
 
     useEffect(() => {
         if (!isMenuOpen) {
@@ -96,8 +101,23 @@ function ExpenseItem({
         }
     }
 
+    function handlePaidChange() {
+        onPaidChange?.(expense, !expense.isPaid);
+    }
+
     return (
         <article className="expense-item">
+
+            {showPaidCheckbox && (
+                    <input
+                        type="checkbox"
+                        className="expense-item-paid-checkbox"
+                        aria-label={`Mark ${expense.description} as paid`}
+                        checked={expense.isPaid}
+                        onChange={() => onPaidChange?.(expense, !expense.isPaid)}
+                    />
+                )}
+
             <div className="expense-item-main">
                 <span className="expense-item-amount">
                     {Number(expense.amount).toLocaleString("en-US", {

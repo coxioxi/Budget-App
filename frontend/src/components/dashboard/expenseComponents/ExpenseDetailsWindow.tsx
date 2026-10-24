@@ -2,13 +2,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import type { Category } from "../../../types/category";
-import type { ExpenseDateRange } from "../../../types/expense";
-import type { Expense } from "../../../types/expense";
+import type {Expense, ExpenseDateRange, ExpenseTab } from "../../../types/expense";
 import ExpenseCategorySection from "./ExpenseCategorySection";
 import "./ExpenseDetailsWindow.css";
-import ExpenseForm from "./ExpenseFormNonFixed";
-
-type ExpenseTab = "Non-Fixed" | "Fixed" | "Credit Card";
+import ExpenseForm from "./ExpenseForm";
 
 interface ExpenseDetailsWindowProps {
     amount: number;
@@ -159,6 +156,50 @@ function ExpenseDetailsWindow({
         },
         [session]
     );
+
+    
+    const handlePaidChange = useCallback(
+        async (expense: Expense, isPaid: boolean): Promise<void> => {
+            if (!session) {
+                return;
+            }
+
+            const response = await fetch(
+                `http://localhost:8080/api/expense/${expense.id}`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${session.access_token}`,
+                    },
+                    body: JSON.stringify({ 
+                        amount: expense.amount,
+                        description: expense.description,
+                        isFixed: expense.isFixed,
+                        isCredit: expense.isCredit,
+                        dueDate: expense.dueDate,
+                        categoryId: expense.category.id,
+                        id: expense.id,
+                        isPaid 
+                    }),
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to update expense payment status.");
+            }
+
+            setExpenses((previousExpenses) =>
+                previousExpenses.map((currentExpense) =>
+                    currentExpense.id === expense.id
+                        ? { ...currentExpense, isPaid }
+                        : currentExpense
+                )
+            );
+        },
+        [session]
+    );
+
 
     useEffect(() => {
         const controller = new AbortController();
@@ -383,6 +424,9 @@ function ExpenseDetailsWindow({
                                         key={category.id}
                                         category={category}
                                         expenses={categoryExpenses}
+                                        activeTab={activeTab}
+                                        onPaidChange={handlePaidChange}
+                                        onExpenseDeleted={refreshExpenses}
                                     />
                                 );
                             })}

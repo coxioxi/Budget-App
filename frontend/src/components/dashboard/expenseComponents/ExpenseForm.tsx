@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import type { Category } from "../../../types/category";
-import type { CreateExpenseRequest } from "../../../types/expense";
+import type { CreateExpenseRequest, ExpenseTab } from "../../../types/expense";
 import "./ExpenseForm.css";
 
-type ExpenseTab = "Non-Fixed" | "Fixed" | "Credit Card";
 
 interface ExpenseFormProps {
     onClose: () => void;
@@ -23,6 +22,7 @@ function ExpenseForm({
     const [amount, setAmount] = useState("");
     const [categoryId, setCategoryId] = useState("");
     const [date, setDate] = useState("");
+    const [dueDate, setDueDate] = useState("");
 
     const [categories, setCategories] = useState<Category[]>([]);
     const [loadingCategories, setLoadingCategories] = useState(true);
@@ -107,10 +107,13 @@ function ExpenseForm({
             amount: parsedAmount,
             category_id: categoryId,
             date: date,
-            dueDate: undefined,
+            dueDate:
+                isFixed || isCredit
+                    ? dueDate || null
+                    : null,
             isCredit: isCredit,
             isFixed: isFixed,
-            isPaid: true,
+            isPaid: isFixed || isCredit ? false : true,
         };
 
         setIsSubmitting(true);
@@ -213,6 +216,20 @@ function ExpenseForm({
                 onChange={(e) => setDate(e.target.value)}
                 required
             />
+
+            {(activeTab === "Fixed" || activeTab === "Credit Card") && (
+                <>
+                    <label htmlFor="expense-due-date">Due Date:</label>
+                    <input
+                        id="expense-due-date"
+                        type="date"
+                        name="dueDate"
+                        value={dueDate}
+                        onChange={(e) => setDueDate(e.target.value)}
+                        required
+                    />
+                </>
+            )}
 
             {error && (
                 <p className="expense-form-error" role="alert">
