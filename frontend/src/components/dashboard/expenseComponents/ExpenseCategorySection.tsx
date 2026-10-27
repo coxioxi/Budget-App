@@ -11,6 +11,7 @@ interface ExpenseCategorySectionProps {
     activeTab: ExpenseTab;
     onExpenseDeleted: () => Promise<void>;
     onPaidChange?: (expense: Expense, isPaid: boolean) => void;
+    onEdit?: (expense: Expense) => void;
 }
 
 function ExpenseCategorySection({
@@ -19,6 +20,7 @@ function ExpenseCategorySection({
     activeTab,
     onPaidChange,
     onExpenseDeleted,
+    onEdit,
 }: ExpenseCategorySectionProps) {
     const [isExpanded, setIsExpanded] = useState(false);
     const { session } = UserAuth();
@@ -104,12 +106,7 @@ function ExpenseCategorySection({
                                 expense={expense}
                                 activeTab={activeTab}
                                 onPaidChange={onPaidChange}
-                                onEdit={(selectedExpense) => {
-                                    console.log(
-                                        "Prepare to edit:",
-                                        selectedExpense.id
-                                    );
-                                }}
+                                onEdit={onEdit}
                                 onDelete={(selectedExpense) => {
                                     handleDelete(selectedExpense);
                                 }}

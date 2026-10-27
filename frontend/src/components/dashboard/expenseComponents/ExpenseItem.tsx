@@ -27,6 +27,14 @@ function formatDisplayDate(date: string): string {
     });
 }
 
+function renderLabeledDate(date?: string | null) {
+    if (!date) {
+        return "Not set";
+    }
+
+    return <time dateTime={date}>{formatDisplayDate(date)}</time>;
+}
+
 function ExpenseItem({
     expense,
     onEdit,
@@ -130,17 +138,30 @@ function ExpenseItem({
                     {expense.description}
                 </span>
 
-                <time
-                    className="expense-item-date"
-                    dateTime={expense.date}
-                >
-                    {formatDisplayDate(expense.date)}
-                </time>
+                {activeTab === "Fixed" ? (
+                    <dl className="expense-item-dates">
+                        <div className="expense-item-date-field">
+                            <dt>Due date</dt>
+                            <dd>{renderLabeledDate(expense.dueDate)}</dd>
+                        </div>
+                    </dl>
+                ) : (
+                    <>
+                        {expense.date && (
+                            <time
+                                className="expense-item-date"
+                                dateTime={expense.date}
+                            >
+                                {formatDisplayDate(expense.date)}
+                            </time>
+                        )}
 
-                {showDueDate && expense.dueDate && (
-                    <span className="expense-item-due-date">
-                        Due {formatDisplayDate(expense.dueDate)}
-                    </span>
+                        {showDueDate && expense.dueDate && (
+                            <span className="expense-item-due-date">
+                                Due {formatDisplayDate(expense.dueDate)}
+                            </span>
+                        )}
+                    </>
                 )}
             </div>
 

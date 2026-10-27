@@ -1,7 +1,7 @@
 import type { Income } from "../../../types/Income";
 import { useEffect, useRef, useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
-import IncomeUpdateForm from "./IncomeUpdateForm";
+import IncomeEditForm from "./IncomeEditForm";
 
 /**
  * Props for the IncomeItem component.
@@ -12,7 +12,7 @@ interface IncomeItemProps {
 
     /**
      * Callback invoked after the income has been updated or deleted, so the
-     * parent can refresh its list. Also passed through to `IncomeUpdateForm`.
+     * parent can refresh its list. Also passed through to `IncomeEditForm`.
      */
     onIncomeUpdated: () => Promise<void>;
 }
@@ -28,7 +28,7 @@ interface IncomeItemProps {
  * - Renders a "three dots" button that toggles an options dropdown
  *   containing "Edit" and "Delete"
  * - Closes the dropdown when the user clicks outside of it
- * - Displays `IncomeUpdateForm` in a modal overlay when "Edit" is chosen
+ * - Displays `IncomeEditForm` in a modal overlay when "Edit" is chosen
  * - Deletes the income via the API (after a confirmation prompt) when
  *   "Delete" is chosen
  * - Notifies the parent via `onIncomeUpdated` after a successful update or
@@ -216,7 +216,7 @@ function IncomeItem({ income, onIncomeUpdated }: IncomeItemProps) {
                         onClick={() => setShowUpdateIncomeForm(false)}
                     >
                         <div onClick={(e) => e.stopPropagation()}>
-                            <IncomeUpdateForm
+                            <IncomeEditForm
                                 income={income}
                                 onClose={() => setShowUpdateIncomeForm(false)}
                                 onIncomeUpdated={onIncomeUpdated}

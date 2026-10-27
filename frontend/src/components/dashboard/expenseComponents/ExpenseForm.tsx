@@ -1,28 +1,51 @@
 import { useEffect, useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import type { Category } from "../../../types/category";
-import type { CreateExpenseRequest, ExpenseTab } from "../../../types/expense";
+import type { CreateExpenseRequest, Expense, ExpenseTab } from "../../../types/expense";
 import "./ExpenseForm.css";
 
 
 interface ExpenseFormProps {
     onClose: () => void;
-    onExpenseCreated: () => Promise<void>;
+    onExpenseCreated?: () => Promise<void>;
     activeTab: ExpenseTab;
+    // When provided, the form edits this expense instead of creating a new one.
+    expense?: Expense;
+    onExpenseUpdated?: (updatedExpense: Expense) => void;
 }
 
 function ExpenseForm({
     onClose,
     onExpenseCreated,
     activeTab,
+    expense: expenseToEdit,
+    onExpenseUpdated,
 }: ExpenseFormProps) {
     const { session } = UserAuth();
 
-    const [description, setDescription] = useState("");
-    const [amount, setAmount] = useState("");
-    const [categoryId, setCategoryId] = useState("");
-    const [date, setDate] = useState("");
-    const [dueDate, setDueDate] = useState("");
+    const isEditing = expenseToEdit !== undefined;
+
+    // An edited expense keeps its own type; a new one takes the tab's type.
+    const isFixed = expenseToEdit
+        ? expenseToEdit.isFixed
+        : activeTab === "Fixed";
+    const isCredit = expenseToEdit
+        ? expenseToEdit.isCredit
+        : activeTab === "Credit Card";
+    const showDate = !isFixed && !isCredit;
+    const showDueDate = isFixed || isCredit;
+
+    const [description, setDescription] = useState(
+        expenseToEdit?.description ?? ""
+    );
+    const [amount, setAmount] = useState(
+        expenseToEdit ? String(expenseToEdit.amount) : ""
+    );
+    const [categoryId, setCategoryId] = useState(
+        expenseToEdit?.category?.id ?? ""
+    );
+    const [date, setDate] = useState(expenseToEdit?.date ?? "");
+    const [dueDate, setDueDate] = useState(expenseToEdit?.dueDate ?? "");
 
     const [categories, setCategories] = useState<Category[]>([]);
     const [loadingCategories, setLoadingCategories] = useState(true);
@@ -84,14 +107,15 @@ function ExpenseForm({
     }, [session]);
 
     const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-        const isFixed = activeTab === "Fixed";
-        const isCredit = activeTab === "Credit Card";
-
         e.preventDefault();
         setError("");
 
         if (!session) {
-            setError("Please sign in before adding an expense.");
+            setError(
+                isEditing
+                    ? "Please sign in before editing an expense."
+                    : "Please sign in before adding an expense."
+            );
             return;
         }
 
@@ -106,22 +130,25 @@ function ExpenseForm({
             description: description.trim(),
             amount: parsedAmount,
             category_id: categoryId,
-            date: date,
-            dueDate:
-                isFixed || isCredit
-                    ? dueDate || null
-                    : null,
+            // Fixed and credit card expenses have no date field, so an edit
+            // keeps whatever date is already stored.
+            date: showDate ? date || null : expenseToEdit?.date ?? null,
+            dueDate: showDueDate ? dueDate || null : null,
             isCredit: isCredit,
             isFixed: isFixed,
-            isPaid: isFixed || isCredit ? false : true,
+            isPaid: expenseToEdit
+                ? expenseToEdit.isPaid
+                : isFixed || isCredit ? false : true,
         };
 
         setIsSubmitting(true);
         try {
             const response = await fetch(
-                "http://localhost:8080/api/expense",
+                expenseToEdit
+                    ? `http://localhost:8080/api/expense/${expenseToEdit.id}`
+                    : "http://localhost:8080/api/expense",
                 {
-                    method: "POST",
+                    method: expenseToEdit ? "PATCH" : "POST",
                     headers: {
                         "Content-Type": "application/json",
                         Authorization: `Bearer ${session.access_token}`,
@@ -140,13 +167,28 @@ function ExpenseForm({
             );
 
             if (!response.ok) {
-                throw new Error("Failed to create expense.");
+                throw new Error(
+                    isEditing
+                        ? "Failed to update expense."
+                        : "Failed to create expense."
+                );
             }
-            
-            await onExpenseCreated();
+
+            if (expenseToEdit) {
+                // The PATCH endpoint returns the saved expense.
+                const updatedExpense: Expense = await response.json();
+                onExpenseUpdated?.(updatedExpense);
+            } else {
+                await onExpenseCreated?.();
+            }
+
             onClose();
         } catch {
-            setError("Failed to create expense. Please try again.");
+            setError(
+                isEditing
+                    ? "Failed to update expense. Please try again."
+                    : "Failed to create expense. Please try again."
+            );
         } finally {
             setIsSubmitting(false);
         }
@@ -154,7 +196,7 @@ function ExpenseForm({
 
     return (
         <form className="expense-form" onSubmit={handleSubmit}>
-            <h2>Add Expense</h2>
+            <h2>{isEditing ? "Edit Expense" : "Add Expense"}</h2>
 
             <label htmlFor="expense-amount">Amount:</label>
             <input
@@ -207,17 +249,21 @@ function ExpenseForm({
                 </p>
             )}
 
-            <label htmlFor="expense-date">Date:</label>
-            <input
-                id="expense-date"
-                type="date"
-                name="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-            />
+            {showDate && (
+                <>
+                    <label htmlFor="expense-date">Date:</label>
+                    <input
+                        id="expense-date"
+                        type="date"
+                        name="date"
+                        value={date}
+                        onChange={(e) => setDate(e.target.value)}
+                        required
+                    />
+                </>
+            )}
 
-            {(activeTab === "Fixed" || activeTab === "Credit Card") && (
+            {showDueDate && (
                 <>
                     <label htmlFor="expense-due-date">Due Date:</label>
                     <input
@@ -245,7 +291,9 @@ function ExpenseForm({
                     categories.length === 0
                 }
             >
-                {isSubmitting ? "Adding..." : "Add Expense"}
+                {isEditing
+                    ? isSubmitting ? "Saving..." : "Save Changes"
+                    : isSubmitting ? "Adding..." : "Add Expense"}
             </button>
         </form>
     );

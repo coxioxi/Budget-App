@@ -45,6 +45,35 @@
     white-space: nowrap;
 }
 
+.expense-item-dates {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+.expense-item-date-field {
+    display: flex;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.expense-item-date-field dt {
+    color: #6b7280;
+}
+
+.expense-item-date-field dt::after {
+    content: ":";
+}
+
+.expense-item-date-field dd {
+    margin: 0;
+    color: #374151;
+    font-weight: 500;
+}
+
 .expense-item-actions {
     position: relative;
     flex-shrink: 0;
@@ -146,5 +175,10 @@
     .expense-item-due-date {
         flex-basis: 100%;
         order: 4;
+    }
+
+    .expense-item-dates {
+        order: 3;
+        flex-direction: column;
     }
 }

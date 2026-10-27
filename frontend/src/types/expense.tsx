@@ -11,8 +11,8 @@ export type Expense = {
     id: string;
     amount: number;
     category: Category;
-    date: string;
-    dueDate?: string;
+    date: string | null;
+    dueDate: string | null;
     description: string;
     isFixed: boolean;
     isCredit: boolean;
@@ -24,7 +24,7 @@ export type CreateExpenseRequest = {
     description: string;
     amount: number;
     category_id: string;
-    date: string;
+    date: string | null;
     dueDate: string | null;
     isCredit: boolean;
     isPaid: boolean;

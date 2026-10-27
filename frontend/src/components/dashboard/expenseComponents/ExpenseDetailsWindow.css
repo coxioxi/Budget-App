@@ -24,12 +24,25 @@
     box-shadow: 0 20px 60px rgb(0 0 0 / 20%);
 }
 
-.expense-details-summary {
+.expense-details-header {
     display: flex;
-    align-items: flex-start;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 24px 28px;
+    column-gap: 16px;
+    padding: 12px 28px;
+    background: #f9fafb;
+}
+
+.expense-details-header .expense-details-custom-dates {
+    flex-basis: 100%;
+}
+
+.expense-details-summary {
+    margin-bottom: 20px;
+    padding: 18px 20px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
     background: #f9fafb;
 }
 
@@ -39,14 +52,26 @@
     font-size: 0.875rem;
 }
 
-.expense-details-summary h2 {
+.expense-details-header h2 {
     margin: 0;
     font-size: 1.25rem;
     font-weight: 600;
 }
 
+.expense-details-summary-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.expense-details-summary-hint {
+    margin: 6px 0 0;
+    color: #6b7280;
+    font-size: 0.875rem;
+}
+
 .expense-details-amount {
-    margin: 10px 0 0;
+    margin: 8px 0 0;
     font-size: 2rem;
     font-weight: 700;
     letter-spacing: -0.04em;
@@ -221,8 +246,12 @@
         border-radius: 12px;
     }
 
+    .expense-details-header {
+        padding: 12px 20px;
+    }
+
     .expense-details-summary {
-        padding: 20px;
+        padding: 16px;
     }
 
     .expense-details-amount {

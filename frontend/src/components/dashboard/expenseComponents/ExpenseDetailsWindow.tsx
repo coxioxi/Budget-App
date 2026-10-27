@@ -1,14 +1,14 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import type { Category } from "../../../types/category";
 import type {Expense, ExpenseDateRange, ExpenseTab } from "../../../types/expense";
+import { getDateBounds } from "../../../utils/expenseDateRange";
 import ExpenseCategorySection from "./ExpenseCategorySection";
 import "./ExpenseDetailsWindow.css";
 import ExpenseForm from "./ExpenseForm";
 
 interface ExpenseDetailsWindowProps {
-    amount: number;
     dateRange: ExpenseDateRange;
     onDateRangeChange: (range: ExpenseDateRange) => void;
     customStartDate: string;
@@ -37,8 +37,24 @@ function getRangeLabel(dateRange: ExpenseDateRange): string {
     }
 }
 
+// Credit card expenses belong only to the Credit Card tab, never to Fixed/Non-Fixed.
+function belongsToTab(expense: Expense, tab: ExpenseTab): boolean {
+    switch (tab) {
+        case "Non-Fixed":
+            return !expense.isFixed && !expense.isCredit;
+
+        case "Fixed":
+            return expense.isFixed && !expense.isCredit;
+
+        case "Credit Card":
+            return expense.isCredit;
+
+        default:
+            return true;
+    }
+}
+
 function ExpenseDetailsWindow({
-    amount,
     dateRange,
     onDateRangeChange,
     customStartDate,
@@ -57,6 +73,7 @@ function ExpenseDetailsWindow({
     const [loadingExpenses, setLoadingExpenses] = useState(true);
     const [expenseError, setExpenseError] = useState("");
     const [showExpenseForm, setShowExpenseForm] = useState(false);
+    const [expenseToEdit, setExpenseToEdit] = useState<Expense | null>(null);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -213,6 +230,17 @@ function ExpenseDetailsWindow({
         await fetchExpenses();
     }, [fetchExpenses]);
 
+    // Swap in the saved expense; tab, category and totals are derived from it.
+    const handleExpenseUpdated = useCallback((updatedExpense: Expense) => {
+        setExpenses((previousExpenses) =>
+            previousExpenses.map((currentExpense) =>
+                currentExpense.id === updatedExpense.id
+                    ? updatedExpense
+                    : currentExpense
+            )
+        );
+    }, []);
+
     // Close the window when Escape is pressed.
     useEffect(() => {
         function handleKeyDown(event: KeyboardEvent) {
@@ -228,21 +256,74 @@ function ExpenseDetailsWindow({
         };
     }, [onClose]);
 
-    const filteredExpenses = expenses.filter((expense) => {
-        switch (activeTab) {
-            case "Non-Fixed":
-                return !expense.isFixed && !expense.isCredit;
-
-            case "Fixed":
-                return expense.isFixed && !expense.isCredit;
-
-            case "Credit Card":
-                return expense.isCredit;
-
-            default:
-                return true;
+    // Resolve the selected range into inclusive YYYY-MM-DD bounds, mirroring
+    // the backend's `date BETWEEN startDate AND endDate`. null means no limit.
+    const { dateBounds, dateRangeError } = useMemo(() => {
+        if (dateRange === "All") {
+            return { dateBounds: null, dateRangeError: "" };
         }
-    });
+
+        const bounds =
+            dateRange === "Custom"
+                ? { startDate: customStartDate, endDate: customEndDate }
+                : getDateBounds(dateRange);
+
+        if (!bounds.startDate || !bounds.endDate) {
+            return {
+                dateBounds: bounds,
+                dateRangeError: "Select a start and end date.",
+            };
+        }
+
+        if (bounds.startDate > bounds.endDate) {
+            return {
+                dateBounds: bounds,
+                dateRangeError: "Start date must be before end date.",
+            };
+        }
+
+        return { dateBounds: bounds, dateRangeError: "" };
+    }, [dateRange, customStartDate, customEndDate]);
+
+    // The same set of expenses drives both the summary total and the list.
+    const filteredExpenses = useMemo(() => {
+        if (dateRangeError) {
+            return [];
+        }
+
+        return expenses.filter((expense) => {
+            if (!belongsToTab(expense, activeTab)) {
+                return false;
+            }
+
+            if (!dateBounds) {
+                return true;
+            }
+
+            // Like the backend's BETWEEN, undated expenses never match a range.
+            if (!expense.date) {
+                return false;
+            }
+
+            // LocalDate arrives as YYYY-MM-DD, so string comparison is safe.
+            const expenseDate = expense.date.slice(0, 10);
+
+            return (
+                expenseDate >= dateBounds.startDate &&
+                expenseDate <= dateBounds.endDate
+            );
+        });
+    }, [expenses, activeTab, dateBounds, dateRangeError]);
+
+    // Sum in cents to avoid floating point drift.
+    const tabTotal = useMemo(
+        () =>
+            filteredExpenses.reduce(
+                (sum, expense) => sum + Math.round(Number(expense.amount) * 100),
+                0
+            ) / 100,
+        [filteredExpenses]
+    );
 
     return (
         <div
@@ -260,23 +341,8 @@ function ExpenseDetailsWindow({
                 aria-modal="true"
                 aria-labelledby="expense-details-title"
             >
-                <header className="expense-details-summary">
-                    <div>
-                        <p className="expense-details-eyebrow">
-                            {getRangeLabel(dateRange)}
-                        </p>
-
-                        <h2 id="expense-details-title">
-                            Total expenses
-                        </h2>
-
-                        <p className="expense-details-amount">
-                            {amount.toLocaleString("en-US", {
-                                style: "currency",
-                                currency: "USD",
-                            })}
-                        </p>
-                    </div>
+                <header className="expense-details-header">
+                    <h2 id="expense-details-title">Expenses</h2>
 
                     <div className="expense-details-date-range">
                         <label htmlFor="expense-details-date-range">
@@ -361,6 +427,31 @@ function ExpenseDetailsWindow({
                     role="tabpanel"
                     aria-labelledby={`expense-tab-${activeTab}`}
                 >
+                    <div className="expense-details-summary" aria-live="polite">
+                        <p className="expense-details-eyebrow">
+                            {getRangeLabel(dateRange)}
+                        </p>
+
+                        <p className="expense-details-summary-title">
+                            Total {activeTab.toLowerCase()} expenses
+                        </p>
+
+                        <p className="expense-details-amount">
+                            {loadingExpenses || expenseError
+                                ? "—"
+                                : tabTotal.toLocaleString("en-US", {
+                                      style: "currency",
+                                      currency: "USD",
+                                  })}
+                        </p>
+
+                        {dateRangeError && (
+                            <p className="expense-details-summary-hint">
+                                {dateRangeError}
+                            </p>
+                        )}
+                    </div>
+
                     <header className="expense-tab-content-header">
                         <div>
                             <h3>{activeTab} expenses</h3>
@@ -390,6 +481,27 @@ function ExpenseDetailsWindow({
                                         activeTab={activeTab}
                                         onClose={() => setShowExpenseForm(false)}
                                         onExpenseCreated={refreshExpenses}
+                                    />
+                                </div>
+                            </div>
+                        )}
+
+                        {expenseToEdit && (
+                            <div
+                                className="form-backdrop"
+                                onMouseDown={(event) => {
+                                    if (event.target === event.currentTarget) {
+                                        setExpenseToEdit(null);
+                                    }
+                                }}
+                            >
+                                <div onMouseDown={(event) => event.stopPropagation()}>
+                                    <ExpenseForm
+                                        key={expenseToEdit.id}
+                                        activeTab={activeTab}
+                                        expense={expenseToEdit}
+                                        onClose={() => setExpenseToEdit(null)}
+                                        onExpenseUpdated={handleExpenseUpdated}
                                     />
                                 </div>
                             </div>
@@ -427,6 +539,7 @@ function ExpenseDetailsWindow({
                                         activeTab={activeTab}
                                         onPaidChange={handlePaidChange}
                                         onExpenseDeleted={refreshExpenses}
+                                        onEdit={setExpenseToEdit}
                                     />
                                 );
                             })}
