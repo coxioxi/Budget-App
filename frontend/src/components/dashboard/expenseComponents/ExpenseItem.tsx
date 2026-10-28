@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useActionMenu } from "../../../hooks/useActionMenu";
 import "./ExpenseItem.css";
 import type { Expense, ExpenseTab } from "../../../types/expense";
 
@@ -10,8 +10,6 @@ interface ExpenseItemProps {
     onPaidChange?: (expense: Expense, isPaid: boolean) => void;
     activeTab: ExpenseTab;
 }
-
-const EXPENSE_MENU_EVENT = "expense-menu-open";
 
 function formatDisplayDate(date: string): string {
     const parsedDate = new Date(`${date}T00:00:00`);
@@ -42,75 +40,24 @@ function ExpenseItem({
     onPaidChange,
     activeTab,
 }: ExpenseItemProps) {
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const menuRef = useRef<HTMLDivElement>(null);
+    const { isMenuOpen, menuRef, toggleMenu, closeMenu } = useActionMenu();
 
     const showDueDate = expense.isFixed || expense.isCredit;
     const showPaidCheckbox = activeTab === "Fixed";
 
-    useEffect(() => {
-        if (!isMenuOpen) {
-            return;
-        }
-
-        function handleOutsideClick(event: MouseEvent) {
-            if (
-                menuRef.current &&
-                event.target instanceof Node &&
-                !menuRef.current.contains(event.target)
-            ) {
-                setIsMenuOpen(false);
-            }
-        }
-
-        function handleEscape(event: KeyboardEvent) {
-            if (event.key === "Escape") {
-                setIsMenuOpen(false);
-            }
-        }
-
-        function handleOtherMenuOpen() {
-            setIsMenuOpen(false);
-        }
-
-        document.addEventListener("mousedown", handleOutsideClick);
-        document.addEventListener("keydown", handleEscape);
-        document.addEventListener(
-            EXPENSE_MENU_EVENT,
-            handleOtherMenuOpen
-        );
-
-        return () => {
-            document.removeEventListener("mousedown", handleOutsideClick);
-            document.removeEventListener("keydown", handleEscape);
-            document.removeEventListener(
-                EXPENSE_MENU_EVENT,
-                handleOtherMenuOpen
-            );
-        };
-    }, [isMenuOpen]);
-
     function handleEdit() {
-        setIsMenuOpen(false);
+        closeMenu();
         onEdit?.(expense);
     }
 
     function handleDelete() {
-        setIsMenuOpen(false);
+        closeMenu();
         onDelete?.(expense);
-    }
-
-    function handleMenuToggle() {
-        if (isMenuOpen) {
-            setIsMenuOpen(false);
-        } else {
-            document.dispatchEvent(new Event(EXPENSE_MENU_EVENT));
-            setIsMenuOpen(true);
-        }
     }
 
     function handlePaidChange() {
         onPaidChange?.(expense, !expense.isPaid);
+        expense.date = !expense.isPaid ? new Date().toISOString().split("T")[0] : null;
     }
 
     return (
@@ -122,7 +69,7 @@ function ExpenseItem({
                         className="expense-item-paid-checkbox"
                         aria-label={`Mark ${expense.description} as paid`}
                         checked={expense.isPaid}
-                        onChange={() => onPaidChange?.(expense, !expense.isPaid)}
+                        onChange={() => handlePaidChange()}
                     />
                 )}
 
@@ -177,7 +124,7 @@ function ExpenseItem({
                     aria-label={`Actions for ${expense.description}`}
                     aria-haspopup="menu"
                     aria-expanded={isMenuOpen}
-                    onClick={handleMenuToggle}
+                    onClick={toggleMenu}
                 >
                     ⋮
                 </button>

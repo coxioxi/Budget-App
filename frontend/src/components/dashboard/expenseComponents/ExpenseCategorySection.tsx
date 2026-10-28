@@ -2,6 +2,9 @@ import { useCallback, useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import type { Category } from "../../../types/category";
 import type { Expense, ExpenseTab } from "../../../types/expense";
+import { getCategoryColor } from "../../../utils/categoryColor";
+import { useActionMenu } from "../../../hooks/useActionMenu";
+import { isUndefinedCategory } from "../../../utils/category";
 import ExpenseItem from "./ExpenseItem";
 import "./ExpenseCategorySection.css";
 
@@ -12,6 +15,8 @@ interface ExpenseCategorySectionProps {
     onExpenseDeleted: () => Promise<void>;
     onPaidChange?: (expense: Expense, isPaid: boolean) => void;
     onEdit?: (expense: Expense) => void;
+    onEditCategory?: (category: Category) => void;
+    onDeleteCategory?: (category: Category) => void;
 }
 
 function ExpenseCategorySection({
@@ -21,9 +26,12 @@ function ExpenseCategorySection({
     onPaidChange,
     onExpenseDeleted,
     onEdit,
+    onEditCategory,
+    onDeleteCategory,
 }: ExpenseCategorySectionProps) {
     const [isExpanded, setIsExpanded] = useState(false);
     const { session } = UserAuth();
+    const { isMenuOpen, menuRef, toggleMenu, closeMenu } = useActionMenu();
 
     
     const handleDelete = useCallback(
@@ -66,32 +74,89 @@ function ExpenseCategorySection({
 
 
     return (
-        <section className="expense-category-section">
-            <button
-                type="button"
-                className="expense-category-header"
-                aria-expanded={isExpanded}
-                onClick={() => setIsExpanded((previous) => !previous)}
-            >
-                <span className="expense-category-name">
-                    <span
-                        className="expense-category-color"
-                        style={{ backgroundColor: category.color }}
-                        aria-hidden="true"
-                    />
-
-                    {category.name}
-                </span>
-
-                <span
-                    className={`expense-category-chevron ${
-                        isExpanded ? "expanded" : ""
-                    }`}
-                    aria-hidden="true"
+        <section
+            className="expense-category-section"
+            style={
+                {
+                    "--category-color": getCategoryColor(category),
+                } as React.CSSProperties
+            }
+        >
+            <div className="expense-category-header-row">
+                <button
+                    type="button"
+                    className="expense-category-header"
+                    aria-expanded={isExpanded}
+                    onClick={() => setIsExpanded((previous) => !previous)}
                 >
-                    ▾
-                </span>
-            </button>
+                    <span className="expense-category-name">
+                        <span
+                            className="expense-category-color"
+                            aria-hidden="true"
+                        />
+
+                        {category.name}
+                    </span>
+
+                    <span
+                        className={`expense-category-chevron ${
+                            isExpanded ? "expanded" : ""
+                        }`}
+                        aria-hidden="true"
+                    >
+                        ▾
+                    </span>
+                </button>
+
+                {!isUndefinedCategory(category) && (
+                    <div
+                        className="expense-item-actions expense-category-actions"
+                        ref={menuRef}
+                    >
+                        <button
+                            type="button"
+                            className="expense-item-menu-button"
+                            aria-label={`Actions for ${category.name} category`}
+                            aria-haspopup="menu"
+                            aria-expanded={isMenuOpen}
+                            onClick={toggleMenu}
+                        >
+                            ⋮
+                        </button>
+
+                        {isMenuOpen && (
+                            <div
+                                className="expense-item-menu"
+                                role="menu"
+                                aria-label={`Actions for ${category.name} category`}
+                            >
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                        closeMenu();
+                                        onEditCategory?.(category);
+                                    }}
+                                >
+                                    Edit
+                                </button>
+
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="expense-item-delete-action"
+                                    onClick={() => {
+                                        closeMenu();
+                                        onDeleteCategory?.(category);
+                                    }}
+                                >
+                                    Delete
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
 
             {isExpanded && (
                 <div className="expense-category-items">

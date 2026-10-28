@@ -3,10 +3,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import type { Category } from "../../../types/category";
 import type {Expense, ExpenseDateRange, ExpenseTab } from "../../../types/expense";
-import { getDateBounds } from "../../../utils/expenseDateRange";
+import { formatDate, getDateBounds } from "../../../utils/expenseDateRange";
 import ExpenseCategorySection from "./ExpenseCategorySection";
 import "./ExpenseDetailsWindow.css";
 import ExpenseForm from "./ExpenseForm";
+import CategoryForm from "./CategoryForm";
 
 interface ExpenseDetailsWindowProps {
     dateRange: ExpenseDateRange;
@@ -74,6 +75,91 @@ function ExpenseDetailsWindow({
     const [expenseError, setExpenseError] = useState("");
     const [showExpenseForm, setShowExpenseForm] = useState(false);
     const [expenseToEdit, setExpenseToEdit] = useState<Expense | null>(null);
+    const [showCategoryForm, setShowCategoryForm] = useState(false);
+
+    // Sections are keyed by category id, so appending keeps existing
+    // sections (and their expanded state) mounted.
+    const handleCategoryCreated = useCallback((category: Category) => {
+        setCategories((previousCategories) => [...previousCategories, category]);
+    }, []);
+
+    const [categoryToEdit, setCategoryToEdit] = useState<Category | null>(null);
+
+    // Expenses embed their category, so keep those copies in sync too.
+    const handleCategoryUpdated = useCallback((updatedCategory: Category) => {
+        setCategories((previousCategories) =>
+            previousCategories.map((category) =>
+                category.id === updatedCategory.id ? updatedCategory : category
+            )
+        );
+        setExpenses((previousExpenses) =>
+            previousExpenses.map((expense) =>
+                expense.category?.id === updatedCategory.id
+                    ? { ...expense, category: updatedCategory }
+                    : expense
+            )
+        );
+    }, []);
+
+    const handleDeleteCategory = useCallback(
+        async (category: Category) => {
+            if (!session) {
+                return;
+            }
+
+            // Checked against every expense, not just the current tab and range.
+            const expenseCount = expenses.filter(
+                (expense) => expense.category?.id === category.id
+            ).length;
+
+            if (expenseCount > 0) {
+                window.alert(
+                    `"${category.name}" still has ${expenseCount} ${
+                        expenseCount === 1 ? "expense" : "expenses"
+                    }. Move or delete ${
+                        expenseCount === 1 ? "it" : "them"
+                    } before deleting the category.`
+                );
+                return;
+            }
+
+            const confirmed = window.confirm(
+                `Are you sure you want to delete the "${category.name}" category?`
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            try {
+                const response = await fetch(
+                    `http://localhost:8080/api/category/${category.id}`,
+                    {
+                        method: "DELETE",
+                        headers: {
+                            Authorization: `Bearer ${session.access_token}`,
+                        },
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to delete category.");
+                }
+
+                setCategories((previousCategories) =>
+                    previousCategories.filter(
+                        (currentCategory) => currentCategory.id !== category.id
+                    )
+                );
+            } catch (err) {
+                console.error(err);
+                window.alert(
+                    `Could not delete the "${category.name}" category. Please try again.`
+                );
+            }
+        },
+        [session, expenses]
+    );
 
     useEffect(() => {
         const controller = new AbortController();
@@ -181,6 +267,11 @@ function ExpenseDetailsWindow({
                 return;
             }
 
+            // A fixed expense's date records when it was marked as paid.
+            const date = expense.isFixed
+                ? isPaid ? formatDate(new Date()) : null
+                : expense.date;
+
             const response = await fetch(
                 `http://localhost:8080/api/expense/${expense.id}`,
                 {
@@ -189,11 +280,12 @@ function ExpenseDetailsWindow({
                         "Content-Type": "application/json",
                         Authorization: `Bearer ${session.access_token}`,
                     },
-                    body: JSON.stringify({ 
+                    body: JSON.stringify({
                         amount: expense.amount,
                         description: expense.description,
                         isFixed: expense.isFixed,
                         isCredit: expense.isCredit,
+                        date,
                         dueDate: expense.dueDate,
                         categoryId: expense.category.id,
                         id: expense.id,
@@ -209,7 +301,7 @@ function ExpenseDetailsWindow({
             setExpenses((previousExpenses) =>
                 previousExpenses.map((currentExpense) =>
                     currentExpense.id === expense.id
-                        ? { ...currentExpense, isPaid }
+                        ? { ...currentExpense, isPaid, date }
                         : currentExpense
                 )
             );
@@ -339,62 +431,8 @@ function ExpenseDetailsWindow({
                 className="expense-details-window"
                 role="dialog"
                 aria-modal="true"
-                aria-labelledby="expense-details-title"
+                aria-label="Expenses"
             >
-                <header className="expense-details-header">
-                    <h2 id="expense-details-title">Expenses</h2>
-
-                    <div className="expense-details-date-range">
-                        <label htmlFor="expense-details-date-range">
-                            Date range
-                        </label>
-
-                        <select
-                            id="expense-details-date-range"
-                            value={dateRange}
-                            onChange={(event) =>
-                                onDateRangeChange(
-                                    event.target.value as ExpenseDateRange
-                                )
-                            }
-                        >
-                            <option value="Week">Week</option>
-                            <option value="Month">Month</option>
-                            <option value="Year">Year</option>
-                            <option value="All">All</option>
-                            <option value="Custom">Custom</option>
-                        </select>
-                    </div>
-
-                    {dateRange === "Custom" && (
-                        <div className="expense-details-custom-dates">
-                            <label>
-                                From
-                                <input
-                                    type="date"
-                                    value={customStartDate}
-                                    max={customEndDate || new Date().toLocaleDateString("en-CA")}
-                                    onChange={(event) =>
-                                        onCustomStartDateChange(event.target.value)
-                                    }
-                                />
-                            </label>
-
-                            <label>
-                                To
-                                <input
-                                    type="date"
-                                    value={customEndDate}
-                                    min={customStartDate || undefined}
-                                    max={new Date().toLocaleDateString("en-CA")}
-                                    onChange={(event) =>
-                                        onCustomEndDateChange(event.target.value)
-                                    }
-                                />
-                            </label>
-                        </div>
-                    )}
-                </header>
 
                 <div className="expense-details-divider" />
 
@@ -427,45 +465,149 @@ function ExpenseDetailsWindow({
                     role="tabpanel"
                     aria-labelledby={`expense-tab-${activeTab}`}
                 >
-                    <div className="expense-details-summary" aria-live="polite">
-                        <p className="expense-details-eyebrow">
-                            {getRangeLabel(dateRange)}
-                        </p>
+                    <div className="expense-details-summary">
+                        <div className="expense-details-summary-top">
+                            <div aria-live="polite">
+                                <p className="expense-details-eyebrow">
+                                    {getRangeLabel(dateRange)}
+                                </p>
 
-                        <p className="expense-details-summary-title">
-                            Total {activeTab.toLowerCase()} expenses
-                        </p>
+                                <p className="expense-details-summary-title">
+                                    Total {activeTab.toLowerCase()} expenses
+                                </p>
 
-                        <p className="expense-details-amount">
-                            {loadingExpenses || expenseError
-                                ? "—"
-                                : tabTotal.toLocaleString("en-US", {
-                                      style: "currency",
-                                      currency: "USD",
-                                  })}
-                        </p>
+                                <p className="expense-details-amount">
+                                    {loadingExpenses || expenseError
+                                        ? "—"
+                                        : tabTotal.toLocaleString("en-US", {
+                                              style: "currency",
+                                              currency: "USD",
+                                          })}
+                                </p>
 
-                        {dateRangeError && (
-                            <p className="expense-details-summary-hint">
-                                {dateRangeError}
-                            </p>
+                                {dateRangeError && (
+                                    <p className="expense-details-summary-hint">
+                                        {dateRangeError}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="expense-details-date-range">
+                                <label htmlFor="expense-details-date-range">
+                                    Date range
+                                </label>
+
+                                <select
+                                    id="expense-details-date-range"
+                                    value={dateRange}
+                                    onChange={(event) =>
+                                        onDateRangeChange(
+                                            event.target.value as ExpenseDateRange
+                                        )
+                                    }
+                                >
+                                    <option value="Week">Week</option>
+                                    <option value="Month">Month</option>
+                                    <option value="Year">Year</option>
+                                    <option value="All">All</option>
+                                    <option value="Custom">Custom</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        {dateRange === "Custom" && (
+                            <div className="expense-details-custom-dates">
+                                <label>
+                                    From
+                                    <input
+                                        type="date"
+                                        value={customStartDate}
+                                        max={customEndDate || new Date().toLocaleDateString("en-CA")}
+                                        onChange={(event) =>
+                                            onCustomStartDateChange(event.target.value)
+                                        }
+                                    />
+                                </label>
+
+                                <label>
+                                    To
+                                    <input
+                                        type="date"
+                                        value={customEndDate}
+                                        min={customStartDate || undefined}
+                                        max={new Date().toLocaleDateString("en-CA")}
+                                        onChange={(event) =>
+                                            onCustomEndDateChange(event.target.value)
+                                        }
+                                    />
+                                </label>
+                            </div>
                         )}
                     </div>
 
                     <header className="expense-tab-content-header">
                         <div>
                             <h3>{activeTab} expenses</h3>
-                            <p>Browse expenses by category</p>
                         </div>
 
-                        <button
-                            type="button"
-                            className="expense-add-button"
-                            aria-label={`Add ${activeTab.toLowerCase()} expense`}
-                            onClick={() => setShowExpenseForm(true)}
-                        >
-                            +
-                        </button>
+                        <div className="expense-tab-actions">
+                            <button
+                                type="button"
+                                className="expense-action-button"
+                                aria-label={`Add ${activeTab.toLowerCase()} expense`}
+                                onClick={() => setShowExpenseForm(true)}
+                            >
+                                Add Expense
+                            </button>
+
+                            <button
+                                type="button"
+                                className="expense-action-button secondary"
+                                onClick={() => setShowCategoryForm(true)}
+                            >
+                                Add Category
+                            </button>
+                        </div>
+
+                        {showCategoryForm && (
+                            <div
+                                className="form-backdrop"
+                                onMouseDown={(event) => {
+                                    if (event.target === event.currentTarget) {
+                                        setShowCategoryForm(false);
+                                    }
+                                }}
+                            >
+                                <div onMouseDown={(event) => event.stopPropagation()}>
+                                    <CategoryForm
+                                        existingCategories={categories}
+                                        onClose={() => setShowCategoryForm(false)}
+                                        onCategoryCreated={handleCategoryCreated}
+                                    />
+                                </div>
+                            </div>
+                        )}
+
+                        {categoryToEdit && (
+                            <div
+                                className="form-backdrop"
+                                onMouseDown={(event) => {
+                                    if (event.target === event.currentTarget) {
+                                        setCategoryToEdit(null);
+                                    }
+                                }}
+                            >
+                                <div onMouseDown={(event) => event.stopPropagation()}>
+                                    <CategoryForm
+                                        key={categoryToEdit.id}
+                                        existingCategories={categories}
+                                        category={categoryToEdit}
+                                        onClose={() => setCategoryToEdit(null)}
+                                        onCategoryUpdated={handleCategoryUpdated}
+                                    />
+                                </div>
+                            </div>
+                        )}
 
                         {showExpenseForm && (
                             <div
@@ -479,6 +621,10 @@ function ExpenseDetailsWindow({
                                 <div onMouseDown={(event) => event.stopPropagation()}>
                                     <ExpenseForm
                                         activeTab={activeTab}
+                                        categories={categories}
+                                        loadingCategories={loadingCategories}
+                                        categoryError={categoryError}
+                                        onCategoryCreated={handleCategoryCreated}
                                         onClose={() => setShowExpenseForm(false)}
                                         onExpenseCreated={refreshExpenses}
                                     />
@@ -500,6 +646,10 @@ function ExpenseDetailsWindow({
                                         key={expenseToEdit.id}
                                         activeTab={activeTab}
                                         expense={expenseToEdit}
+                                        categories={categories}
+                                        loadingCategories={loadingCategories}
+                                        categoryError={categoryError}
+                                        onCategoryCreated={handleCategoryCreated}
                                         onClose={() => setExpenseToEdit(null)}
                                         onExpenseUpdated={handleExpenseUpdated}
                                     />
@@ -540,6 +690,8 @@ function ExpenseDetailsWindow({
                                         onPaidChange={handlePaidChange}
                                         onExpenseDeleted={refreshExpenses}
                                         onEdit={setExpenseToEdit}
+                                        onEditCategory={setCategoryToEdit}
+                                        onDeleteCategory={handleDeleteCategory}
                                     />
                                 );
                             })}

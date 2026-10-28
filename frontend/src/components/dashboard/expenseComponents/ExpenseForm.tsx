@@ -1,8 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import type { Category } from "../../../types/category";
 import type { CreateExpenseRequest, Expense, ExpenseTab } from "../../../types/expense";
+import { isUndefinedCategory } from "../../../utils/category";
+import CategoryForm from "./CategoryForm";
 import "./ExpenseForm.css";
+
+// Dropdown value for the "+ Add Category" action; never submitted as a category.
+const ADD_CATEGORY_OPTION = "__add-category__";
 
 
 interface ExpenseFormProps {
@@ -12,6 +17,11 @@ interface ExpenseFormProps {
     // When provided, the form edits this expense instead of creating a new one.
     expense?: Expense;
     onExpenseUpdated?: (updatedExpense: Expense) => void;
+    // Categories come from the details window so new ones show up right away.
+    categories: Category[];
+    loadingCategories: boolean;
+    categoryError: string;
+    onCategoryCreated?: (category: Category) => void;
 }
 
 function ExpenseForm({
@@ -20,6 +30,10 @@ function ExpenseForm({
     activeTab,
     expense: expenseToEdit,
     onExpenseUpdated,
+    categories,
+    loadingCategories,
+    categoryError,
+    onCategoryCreated,
 }: ExpenseFormProps) {
     const { session } = UserAuth();
 
@@ -47,64 +61,26 @@ function ExpenseForm({
     const [date, setDate] = useState(expenseToEdit?.date ?? "");
     const [dueDate, setDueDate] = useState(expenseToEdit?.dueDate ?? "");
 
-    const [categories, setCategories] = useState<Category[]>([]);
-    const [loadingCategories, setLoadingCategories] = useState(true);
-    const [categoryError, setCategoryError] = useState("");
     const [error, setError] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [showCategoryForm, setShowCategoryForm] = useState(false);
 
-    useEffect(() => {
-        const controller = new AbortController();
+    // The backend requires a category, so "Undefined" is the real category
+    // Dashboard.tsx creates for every user, listed after the others.
+    const undefinedCategory = categories.find(isUndefinedCategory);
+    const orderedCategories = [
+        ...categories.filter((category) => !isUndefinedCategory(category)),
+        ...(undefinedCategory ? [undefinedCategory] : []),
+    ];
 
-        async function fetchCategories() {
-            if (!session) {
-                setCategories([]);
-                setCategoryError("Please sign in to load categories.");
-                setLoadingCategories(false);
-                return;
-            }
+    // Until the user picks something, default to Undefined. Derived rather
+    // than stored so it also works when categories finish loading later.
+    const selectedCategoryId = categoryId || undefinedCategory?.id || "";
 
-            setLoadingCategories(true);
-            setCategoryError("");
-
-            try {
-                const response = await fetch(
-                    "http://localhost:8080/api/category",
-                    {
-                        method: "GET",
-                        headers: {
-                            Authorization: `Bearer ${session.access_token}`,
-                        },
-                        signal: controller.signal,
-                    }
-                );
-
-                if (!response.ok) {
-                    throw new Error("Failed to fetch categories.");
-                }
-
-                const data: Category[] = await response.json();
-                setCategories(data);
-            } catch (err) {
-                if (
-                    err instanceof Error &&
-                    err.name === "AbortError"
-                ) {
-                    return;
-                }
-
-                setCategoryError("Could not load categories. Please try again.");
-            } finally {
-                if (!controller.signal.aborted) {
-                    setLoadingCategories(false);
-                }
-            }
-        }
-
-        void fetchCategories();
-
-        return () => controller.abort();
-    }, [session]);
+    function handleCategoryCreated(category: Category) {
+        onCategoryCreated?.(category);
+        setCategoryId(category.id);
+    }
 
     const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -129,7 +105,7 @@ function ExpenseForm({
         const expense: CreateExpenseRequest = {
             description: description.trim(),
             amount: parsedAmount,
-            category_id: categoryId,
+            category_id: selectedCategoryId,
             // Fixed and credit card expenses have no date field, so an edit
             // keeps whatever date is already stored.
             date: showDate ? date || null : expenseToEdit?.date ?? null,
@@ -195,107 +171,147 @@ function ExpenseForm({
     };
 
     return (
-        <form className="expense-form" onSubmit={handleSubmit}>
-            <h2>{isEditing ? "Edit Expense" : "Add Expense"}</h2>
+        <>
+            <form className="expense-form" onSubmit={handleSubmit}>
+                <h2>{isEditing ? "Edit Expense" : "Add Expense"}</h2>
 
-            <label htmlFor="expense-amount">Amount:</label>
-            <input
-                id="expense-amount"
-                type="number"
-                name="amount"
-                min="0.01"
-                step="0.01"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                required
-            />
+                <label htmlFor="expense-amount">Amount:</label>
+                <input
+                    id="expense-amount"
+                    type="number"
+                    name="amount"
+                    min="0.01"
+                    step="0.01"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    required
+                />
 
-            <label htmlFor="expense-description">Description:</label>
-            <input
-                id="expense-description"
-                type="text"
-                name="description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                maxLength={255}
-                required
-            />
+                <label htmlFor="expense-description">Description:</label>
+                <input
+                    id="expense-description"
+                    type="text"
+                    name="description"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    maxLength={255}
+                    required
+                />
 
-            <label htmlFor="expense-category">Category:</label>
-            <select
-                id="expense-category"
-                name="category"
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                disabled={loadingCategories || categories.length === 0}
-                required
-            >
-                <option value="">
-                    {loadingCategories
-                        ? "Loading categories..."
-                        : "Select a category"}
-                </option>
+                <label htmlFor="expense-category">Category:</label>
+                <select
+                    id="expense-category"
+                    name="category"
+                    value={selectedCategoryId}
+                    onChange={(e) => {
+                        // Leave the selection unchanged; the category form sets it
+                        // once a new category is created.
+                        if (e.target.value === ADD_CATEGORY_OPTION) {
+                            setShowCategoryForm(true);
+                            return;
+                        }
 
-                {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                        {cat.name}
+                        setCategoryId(e.target.value);
+                    }}
+                    disabled={loadingCategories}
+                    required
+                >
+                    {!selectedCategoryId && (
+                        <option value="" disabled hidden>
+                            {loadingCategories
+                                ? "Loading categories..."
+                                : "Select a category"}
+                        </option>
+                    )}
+
+                    {orderedCategories.map((cat) => (
+                        <option key={cat.id} value={cat.id}>
+                            {cat.name}
+                        </option>
+                    ))}
+
+                    <option
+                        value={ADD_CATEGORY_OPTION}
+                        className="expense-form-add-category-option"
+                    >
+                        + Add Category
                     </option>
-                ))}
-            </select>
+                </select>
 
-            {categoryError && (
-                <p className="expense-form-error" role="alert">
-                    {categoryError}
-                </p>
+                {categoryError && (
+                    <p className="expense-form-error" role="alert">
+                        {categoryError}
+                    </p>
+                )}
+
+                {showDate && (
+                    <>
+                        <label htmlFor="expense-date">Date:</label>
+                        <input
+                            id="expense-date"
+                            type="date"
+                            name="date"
+                            value={date}
+                            onChange={(e) => setDate(e.target.value)}
+                            required
+                        />
+                    </>
+                )}
+
+                {showDueDate && (
+                    <>
+                        <label htmlFor="expense-due-date">Due Date:</label>
+                        <input
+                            id="expense-due-date"
+                            type="date"
+                            name="dueDate"
+                            value={dueDate}
+                            onChange={(e) => setDueDate(e.target.value)}
+                            required
+                        />
+                    </>
+                )}
+
+                {error && (
+                    <p className="expense-form-error" role="alert">
+                        {error}
+                    </p>
+                )}
+
+                <button
+                    type="submit"
+                    disabled={
+                        isSubmitting ||
+                        loadingCategories ||
+                        !selectedCategoryId
+                    }
+                >
+                    {isEditing
+                        ? isSubmitting ? "Saving..." : "Save Changes"
+                        : isSubmitting ? "Adding..." : "Add Expense"}
+                </button>
+            </form>
+
+            {/* Rendered outside the expense form: forms can't be nested. */}
+            {showCategoryForm && (
+                <div
+                    className="form-backdrop"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            setShowCategoryForm(false);
+                        }
+                    }}
+                >
+                    <div onMouseDown={(event) => event.stopPropagation()}>
+                        <CategoryForm
+                            existingCategories={categories}
+                            onClose={() => setShowCategoryForm(false)}
+                            onCategoryCreated={handleCategoryCreated}
+                        />
+                    </div>
+                </div>
             )}
-
-            {showDate && (
-                <>
-                    <label htmlFor="expense-date">Date:</label>
-                    <input
-                        id="expense-date"
-                        type="date"
-                        name="date"
-                        value={date}
-                        onChange={(e) => setDate(e.target.value)}
-                        required
-                    />
-                </>
-            )}
-
-            {showDueDate && (
-                <>
-                    <label htmlFor="expense-due-date">Due Date:</label>
-                    <input
-                        id="expense-due-date"
-                        type="date"
-                        name="dueDate"
-                        value={dueDate}
-                        onChange={(e) => setDueDate(e.target.value)}
-                        required
-                    />
-                </>
-            )}
-
-            {error && (
-                <p className="expense-form-error" role="alert">
-                    {error}
-                </p>
-            )}
-
-            <button
-                type="submit"
-                disabled={
-                    isSubmitting ||
-                    loadingCategories ||
-                    categories.length === 0
-                }
-            >
-                {isEditing
-                    ? isSubmitting ? "Saving..." : "Save Changes"
-                    : isSubmitting ? "Adding..." : "Add Expense"}
-            </button>
-        </form>
+        </>
     );
 }
 

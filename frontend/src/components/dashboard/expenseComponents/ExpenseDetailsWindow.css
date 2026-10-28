@@ -62,6 +62,7 @@
     margin: 0;
     font-size: 1rem;
     font-weight: 600;
+    flex-direction: row;
 }
 
 .expense-details-summary-hint {
@@ -118,6 +119,7 @@
 
 .expense-tab-content-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
@@ -136,32 +138,38 @@
     font-size: 0.875rem;
 }
 
-.expense-add-button {
+.expense-tab-actions {
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
 
-    width: 40px;
-    height: 40px;
-    flex-shrink: 0;
-
-    border: 0;
-    border-radius: 10px;
+.expense-action-button {
+    padding: 9px 14px;
+    border: 1px solid #2563eb;
+    border-radius: 8px;
     background: #2563eb;
     color: #ffffff;
-
-    font-size: 1.75rem;
-    line-height: 1;
-    padding: 0;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
 }
 
-.expense-add-button {
-    padding-bottom: 3px;
+.expense-action-button:hover {
+    border-color: #1d4ed8;
+    background: #1d4ed8;
 }
 
-.expense-add-button:hover {
-    background: #1d4ed8;
+.expense-action-button.secondary {
+    border-color: #d1d5db;
+    background: #ffffff;
+    color: #1f2937;
+}
+
+.expense-action-button.secondary:hover {
+    background: #f3f4f6;
 }
 
 .expense-category-list {
@@ -170,29 +178,50 @@
     gap: 10px;
 }
 
+/* --category-color is set per section from the category's saved color. */
+/* No overflow: hidden here, so action menus aren't clipped; the children
+   round their own corners to match the section's border radius instead. */
 .expense-category-section {
-    overflow: hidden;
-    border: 1px solid #e5e7eb;
+    border: 1px solid color-mix(in srgb, var(--category-color, #9ca3af) 35%, #e5e7eb);
+    border-left: 4px solid var(--category-color, #9ca3af);
     border-radius: 10px;
+}
+
+.expense-category-header-row {
+    display: flex;
+    align-items: center;
+    padding-right: 8px;
+    border-radius: 6px 9px 0 0 / 9px 9px 0 0;
+    background: color-mix(in srgb, var(--category-color, #9ca3af) 7%, #ffffff);
+}
+
+.expense-category-header-row:last-child {
+    border-radius: 6px 9px 9px 6px / 9px;
+}
+
+.expense-category-header-row:hover {
+    background: color-mix(in srgb, var(--category-color, #9ca3af) 14%, #ffffff);
+}
+
+.expense-category-actions .expense-item-menu {
+    top: 0;
 }
 
 .expense-category-header {
     display: flex;
+    flex: 1;
+    min-width: 0;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     width: 100%;
     padding: 16px;
     border: 0;
-    background: #ffffff;
+    background: transparent;
     color: #1f2937;
     text-align: left;
     font: inherit;
     cursor: pointer;
-}
-
-.expense-category-header:hover {
-    background: #f9fafb;
 }
 
 .expense-category-name {
@@ -207,6 +236,7 @@
     height: 12px;
     flex-shrink: 0;
     border-radius: 50%;
+    background: var(--category-color, #9ca3af);
 }
 
 .expense-category-chevron {
@@ -221,7 +251,8 @@
 .expense-category-items {
     min-height: 48px;
     padding: 12px 16px;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid color-mix(in srgb, var(--category-color, #9ca3af) 25%, #e5e7eb);
+    border-radius: 0 0 9px 6px / 0 0 9px 9px;
     background: #ffffff;
 }
 
@@ -274,11 +305,23 @@
     }
 }
 
+.expense-details-summary-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px 16px;
+}
+
 .expense-details-date-range {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    margin: 12px 0;
+    margin: 0;
+}
+
+.expense-details-summary .expense-details-custom-dates {
+    margin: 14px 0 0;
 }
 
 .expense-details-date-range select,
@@ -289,6 +332,24 @@
     background: white;
     color: #222;
     font: inherit;
+}
+
+.expense-action-button.secondary {
+    padding: 9px 14px;
+    border: 1px solid #2563eb;
+    border-radius: 8px;
+    background: #2563eb;
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.expense-action-button.secondary:hover {
+    border-color: #1d4ed8;
+    background: #1d4ed8;
 }
 
 .expense-details-custom-dates {

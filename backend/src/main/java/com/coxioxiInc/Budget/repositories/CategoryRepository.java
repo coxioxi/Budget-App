@@ -4,6 +4,7 @@ import com.coxioxiInc.Budget.model.Category;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.awt.*;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,4 +18,6 @@ public interface CategoryRepository extends JpaRepository<Category, UUID> {
     Optional<Category> findByNameAndUserId(String name, UUID userId);
 
     List<Category> findAllByUserId(UUID userId);
+
+    Optional<Category> findByNameAndColorAndUserId(String name, Color color, UUID userId);
 }
