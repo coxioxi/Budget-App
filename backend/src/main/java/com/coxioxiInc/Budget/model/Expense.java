@@ -1,5 +1,7 @@
 package com.coxioxiInc.Budget.model;
 
+import com.coxioxiInc.Budget.enums.ExpenseFrequency;
+import com.coxioxiInc.Budget.enums.ExpenseFrequencyConverter;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -22,11 +24,9 @@ public class Expense {
 
     private LocalDate date;
     private LocalDate dueDate;
+    private LocalDate paidDate;
 
     private BigDecimal amount;
-
-    @Column(name = "isPaid")
-    private boolean isPaid;
 
     @Column(name = "isFixed")
     private boolean isFixed;
@@ -34,8 +34,14 @@ public class Expense {
     @Column(name = "isCredit")
     private boolean isCredit;
 
-
     private String description;
+
+    @Convert(converter = ExpenseFrequencyConverter.class)
+    private ExpenseFrequency frequency;
+
+    // First due date of the recurring schedule. Due dates are counted from
+    // it, so monthly ones don't drift when a month is shorter than the day.
+    private LocalDate recurrenceStartDate;
 
     public UUID getId() {return id;}
 
@@ -59,9 +65,6 @@ public class Expense {
         return amount;
     }
 
-    public boolean getIsPaid() {
-        return isPaid;
-    }
 
     public boolean getIsFixed() {
         return isFixed;
@@ -73,6 +76,26 @@ public class Expense {
 
     public String getDescription() {
         return description;
+    }
+
+    public LocalDate getPaidDate() {
+        return paidDate;
+    }
+
+    public ExpenseFrequency getFrequency() {
+        return frequency;
+    }
+
+    public void setFrequency(ExpenseFrequency frequency) {
+        this.frequency = frequency;
+    }
+
+    public LocalDate getRecurrenceStartDate() {
+        return recurrenceStartDate;
+    }
+
+    public void setRecurrenceStartDate(LocalDate recurrenceStartDate) {
+        this.recurrenceStartDate = recurrenceStartDate;
     }
 
     public void setUserId(UUID userId) {
@@ -95,10 +118,6 @@ public class Expense {
         this.amount = amount;
     }
 
-    public void setIsPaid(boolean isPaid) {
-        this.isPaid = isPaid;
-    }
-
     public void setIsFixed(boolean isFixed) {
         this.isFixed = isFixed;
     }
@@ -109,5 +128,9 @@ public class Expense {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public void setPaidDate(LocalDate paidDate) {
+        this.paidDate = paidDate;
     }
 }

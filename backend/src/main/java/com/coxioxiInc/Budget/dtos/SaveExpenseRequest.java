@@ -1,6 +1,9 @@
 package com.coxioxiInc.Budget.dtos;
 
+import com.coxioxiInc.Budget.enums.ExpenseFrequency;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -12,11 +15,10 @@ public class SaveExpenseRequest {
     private UUID categoryId;
     private LocalDate date;
     private LocalDate dueDate;
+    private LocalDate paidDate;
     private BigDecimal amount;
     private String description;
-
-    @JsonProperty("isPaid")
-    private boolean isPaid;
+    private ExpenseFrequency frequency;
 
     @JsonProperty("isFixed")
     private boolean isFixed;
@@ -40,6 +42,10 @@ public class SaveExpenseRequest {
         this.dueDate = dueDate;
     }
 
+    public void setPaidDate(LocalDate paidDate) {
+        this.paidDate = paidDate;
+    }
+
     public void setAmount(BigDecimal amount) {
         this.amount = amount;
     }
@@ -48,16 +54,24 @@ public class SaveExpenseRequest {
         this.description = description;
     }
 
-    public void setPaid(boolean paid) {
-        isPaid = paid;
-    }
-
     public void setFixed(boolean fixed) {
         isFixed = fixed;
     }
 
     public void setCredit(boolean credit) {
         isCredit = credit;
+    }
+
+    public void setCategoryId(UUID categoryId) {
+        this.categoryId = categoryId;
+    }
+
+    public void setFrequency(ExpenseFrequency frequency) {
+        this.frequency = frequency;
+    }
+
+    public ExpenseFrequency getFrequency() {
+        return frequency;
     }
 
     public UUID getUserid() {
@@ -76,16 +90,16 @@ public class SaveExpenseRequest {
         return dueDate;
     }
 
+    public LocalDate getPaidDate() {
+        return paidDate;
+    }
+
     public BigDecimal getAmount() {
         return amount;
     }
 
     public String getDescription() {
         return description;
-    }
-
-    public boolean isPaid() {
-        return isPaid;
     }
 
     public boolean isFixed() {

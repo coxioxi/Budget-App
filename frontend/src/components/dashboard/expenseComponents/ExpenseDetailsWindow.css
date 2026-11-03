@@ -207,6 +207,74 @@
     top: 0;
 }
 
+/* Drag handle: the only place a category drag can start. */
+.expense-category-drag-handle {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 40px;
+    margin-left: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #9ca3af;
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: grab;
+    /* Lets touch drags start here instead of scrolling the window. */
+    touch-action: none;
+}
+
+.expense-category-drag-handle:hover {
+    background: color-mix(in srgb, var(--category-color, #9ca3af) 18%, #ffffff);
+    color: #4b5563;
+}
+
+.expense-category-drag-handle:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+}
+
+.expense-category-drag-handle + .expense-category-header {
+    padding-left: 6px;
+}
+
+/* The dragged section stays in the list as a dashed placeholder that moves
+   to where it will land, which is the drop indicator. */
+.expense-category-section.dragging {
+    outline: 2px dashed #2563eb;
+    outline-offset: 2px;
+}
+
+.expense-category-section.dragging > * {
+    opacity: 0.35;
+}
+
+/* What follows the pointer while dragging. */
+.expense-category-drag-preview {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 16px 6px 6px;
+    border: 1px solid color-mix(in srgb, var(--category-color, #9ca3af) 35%, #e5e7eb);
+    border-left: 4px solid var(--category-color, #9ca3af);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--category-color, #9ca3af) 7%, #ffffff);
+    box-shadow: 0 10px 25px rgb(0 0 0 / 18%);
+    color: #1f2937;
+    font-weight: 500;
+    cursor: grabbing;
+}
+
+.expense-category-drag-preview .expense-category-drag-handle {
+    margin-left: 0;
+    color: #4b5563;
+    cursor: grabbing;
+}
+
 .expense-category-header {
     display: flex;
     flex: 1;

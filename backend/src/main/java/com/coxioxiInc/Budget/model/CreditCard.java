@@ -20,6 +20,7 @@ public class CreditCard {
     private String bankName;
     private BigDecimal limit;
     private LocalDate dueDate;
+    private LocalDate paidDate;
 
     public UUID getId() {
         return id;
@@ -41,6 +42,10 @@ public class CreditCard {
         return dueDate;
     }
 
+    public LocalDate getPaidDate() {
+        return paidDate;
+    }
+
     public void setBankName(String bankName) {
         this.bankName = bankName;
     }
@@ -51,5 +56,9 @@ public class CreditCard {
 
     public void setDueDate(LocalDate dueDate) {
         this.dueDate = dueDate;
+    }
+
+    public void setPaidDate(LocalDate paidDate) {
+        this.paidDate = paidDate;
     }
 }

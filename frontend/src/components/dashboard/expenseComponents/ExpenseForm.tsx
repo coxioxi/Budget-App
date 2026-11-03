@@ -1,8 +1,14 @@
 import { useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import type { Category } from "../../../types/category";
-import type { CreateExpenseRequest, Expense, ExpenseTab } from "../../../types/expense";
+import type {
+    CreateExpenseRequest,
+    Expense,
+    ExpenseFrequency,
+    ExpenseTab,
+} from "../../../types/expense";
 import { isUndefinedCategory } from "../../../utils/category";
+import { getTodayDate } from "../../../utils/recurringExpense";
 import CategoryForm from "./CategoryForm";
 import "./ExpenseForm.css";
 
@@ -48,6 +54,8 @@ function ExpenseForm({
         : activeTab === "Credit Card";
     const showDate = !isFixed && !isCredit;
     const showDueDate = isFixed || isCredit;
+    // Frequency only applies to fixed expenses (not credit card ones).
+    const showFrequency = isFixed && !isCredit;
 
     const [description, setDescription] = useState(
         expenseToEdit?.description ?? ""
@@ -60,6 +68,9 @@ function ExpenseForm({
     );
     const [date, setDate] = useState(expenseToEdit?.date ?? "");
     const [dueDate, setDueDate] = useState(expenseToEdit?.dueDate ?? "");
+    const [frequency, setFrequency] = useState<ExpenseFrequency | "">(
+        expenseToEdit?.frequency ?? ""
+    );
 
     const [error, setError] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -102,6 +113,11 @@ function ExpenseForm({
             return;
         }
 
+        if (showFrequency && !frequency) {
+            setError("Please select how often this expense repeats.");
+            return;
+        }
+
         const expense: CreateExpenseRequest = {
             description: description.trim(),
             amount: parsedAmount,
@@ -112,16 +128,23 @@ function ExpenseForm({
             dueDate: showDueDate ? dueDate || null : null,
             isCredit: isCredit,
             isFixed: isFixed,
-            isPaid: expenseToEdit
-                ? expenseToEdit.isPaid
-                : isFixed || isCredit ? false : true,
+            // Non-fixed expenses are paid on their expense date. Fixed and
+            // credit card expenses keep their paid date; the paid checkbox
+            // is what changes it.
+            paidDate: showDate
+                ? date || null
+                : expenseToEdit?.paidDate ?? null,
+            // Other types keep whatever the backend already has (normally null).
+            frequency: showFrequency
+                ? frequency || null
+                : expenseToEdit?.frequency ?? null,
         };
 
         setIsSubmitting(true);
         try {
             const response = await fetch(
                 expenseToEdit
-                    ? `http://localhost:8080/api/expense/${expenseToEdit.id}`
+                    ? `http://localhost:8080/api/expense/${expenseToEdit.id}?today=${getTodayDate()}`
                     : "http://localhost:8080/api/expense",
                 {
                     method: expenseToEdit ? "PATCH" : "POST",
@@ -135,9 +158,10 @@ function ExpenseForm({
                         categoryId: expense.category_id,
                         date: expense.date,
                         isCredit: expense.isCredit,
-                        isPaid: expense.isPaid,
+                        paidDate: expense.paidDate,
                         isFixed: expense.isFixed,
                         dueDate: expense.dueDate,
+                        frequency: expense.frequency,
                     }),
                 }
             );
@@ -269,6 +293,28 @@ function ExpenseForm({
                             onChange={(e) => setDueDate(e.target.value)}
                             required
                         />
+                    </>
+                )}
+
+                {showFrequency && (
+                    <>
+                        <label htmlFor="expense-frequency">Frequency:</label>
+                        <select
+                            id="expense-frequency"
+                            name="frequency"
+                            value={frequency}
+                            onChange={(e) =>
+                                setFrequency(e.target.value as ExpenseFrequency)
+                            }
+                            required
+                        >
+                            <option value="" disabled hidden>
+                                Select frequency
+                            </option>
+                            <option value="WEEKLY">Weekly</option>
+                            <option value="BIWEEKLY">Biweekly</option>
+                            <option value="MONTHLY">Monthly</option>
+                        </select>
                     </>
                 )}
 

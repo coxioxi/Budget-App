@@ -12,5 +12,5 @@ import java.util.UUID;
 public interface CreditCardRepository extends JpaRepository<CreditCard, UUID> {
     List<CreditCard> findAllByUserId (UUID userId);
     Optional<CreditCard> findByIdAndUserId(UUID creditCardId, UUID userId);
-    Optional<CreditCard> deleteByIdAndUserId(UUID creditCardId, UUID userId);
+    void deleteByIdAndUserId(UUID creditCardId, UUID userId);
 }

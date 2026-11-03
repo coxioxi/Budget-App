@@ -4,11 +4,17 @@ import com.coxioxiInc.Budget.dtos.SaveCategoryRequest;
 import com.coxioxiInc.Budget.model.Category;
 import com.coxioxiInc.Budget.repositories.CategoryRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.awt.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -29,6 +35,8 @@ public class CategoryService {
         category.setUserId(userId);
         category.setName(request.getName());
         category.setColor(request.getColor());
+        // New categories go to the end of the user's list.
+        category.setDisplayOrder(repository.findMaxDisplayOrderByUserId(userId) + 1);
 
         return repository.save(category);
     }
@@ -47,7 +55,40 @@ public class CategoryService {
     }
 
     public List<Category> getAllCategories(UUID userId) {
-        return repository.findAllByUserId(userId);
+        return repository.findAllByUserIdOrderByDisplayOrderAscNameAsc(userId);
+    }
+
+    /**
+     * Saves the user's category order. {@code categoryIds} must list every one
+     * of the user's categories exactly once, in the new order, so a stale or
+     * tampered list can't reorder (or reference) anyone else's categories.
+     */
+    @Transactional
+    public List<Category> reorderCategories(UUID userId, List<UUID> categoryIds) {
+        if (categoryIds == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "categoryIds is required");
+        }
+
+        Map<UUID, Category> userCategories = new HashMap<>();
+        for (Category category : repository.findAllByUserId(userId)) {
+            userCategories.put(category.getId(), category);
+        }
+
+        if (categoryIds.size() != userCategories.size()
+                || new HashSet<>(categoryIds).size() != categoryIds.size()
+                || !userCategories.keySet().containsAll(categoryIds)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "categoryIds must list each of your categories exactly once");
+        }
+
+        List<Category> ordered = new ArrayList<>(categoryIds.size());
+        for (int position = 0; position < categoryIds.size(); position++) {
+            Category category = userCategories.get(categoryIds.get(position));
+            category.setDisplayOrder(position);
+            ordered.add(category);
+        }
+
+        return repository.saveAll(ordered);
     }
 
     public Category getCategory(String name, UUID userId) {

@@ -1,5 +1,6 @@
 package com.coxioxiInc.Budget.controllers;
 
+import com.coxioxiInc.Budget.dtos.ReorderCategoriesRequest;
 import com.coxioxiInc.Budget.dtos.SaveCategoryRequest;
 import com.coxioxiInc.Budget.model.Category;
 import com.coxioxiInc.Budget.services.CategoryService;
@@ -36,6 +37,13 @@ public class CategoryController {
         UUID userId = UUID.fromString(authentication.getName());
 
         return service.getAllCategories(userId);
+    }
+
+    @PutMapping("/order")
+    public List<Category> reorderCategories(@RequestBody ReorderCategoriesRequest request, Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+
+        return service.reorderCategories(userId, request.getCategoryIds());
     }
 
     @GetMapping("/{name}")

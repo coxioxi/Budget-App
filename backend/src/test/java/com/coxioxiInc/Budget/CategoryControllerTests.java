@@ -113,4 +113,28 @@ class CategoryControllerTests {
                         .with(jwt().jwt(jwt -> jwt.subject(USER_ID.toString())))
         ).andExpect(status().isOk());
     }
+
+    @Test
+    void reorderCategoriesWithoutAuthentication() throws Exception {
+        mockMvc.perform(
+                put("/api/category/order")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"categoryIds\": []}")
+        ).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void reorderCategoriesPassesTheIdsInOrderForTheSignedInUser() throws Exception {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+
+        mockMvc.perform(
+                put("/api/category/order")
+                        .with(jwt().jwt(jwt -> jwt.subject(USER_ID.toString())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"categoryIds\": [\"" + second + "\", \"" + first + "\"]}")
+        ).andExpect(status().isOk());
+
+        verify(service).reorderCategories(USER_ID, java.util.List.of(second, first));
+    }
 }

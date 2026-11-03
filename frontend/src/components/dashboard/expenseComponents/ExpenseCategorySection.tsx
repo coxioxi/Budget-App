@@ -1,4 +1,6 @@
 import { useCallback, useState } from "react";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { UserAuth } from "../../../context/AuthContext";
 import type { Category } from "../../../types/category";
 import type { Expense, ExpenseTab } from "../../../types/expense";
@@ -13,7 +15,7 @@ interface ExpenseCategorySectionProps {
     expenses: Expense[];
     activeTab: ExpenseTab;
     onExpenseDeleted: () => Promise<void>;
-    onPaidChange?: (expense: Expense, isPaid: boolean) => void;
+    onPaidChange?: (expense: Expense, markAsPaid: boolean) => void;
     onEdit?: (expense: Expense) => void;
     onEditCategory?: (category: Category) => void;
     onDeleteCategory?: (category: Category) => void;
@@ -32,6 +34,18 @@ function ExpenseCategorySection({
     const [isExpanded, setIsExpanded] = useState(false);
     const { session } = UserAuth();
     const { isMenuOpen, menuRef, toggleMenu, closeMenu } = useActionMenu();
+
+    // Only the drag handle starts a drag, so clicking the header, its menu
+    // or the expenses inside keeps working as before.
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        setActivatorNodeRef,
+        transform,
+        transition,
+        isDragging,
+    } = useSortable({ id: category.id });
 
     
     const handleDelete = useCallback(
@@ -75,14 +89,28 @@ function ExpenseCategorySection({
 
     return (
         <section
-            className="expense-category-section"
+            ref={setNodeRef}
+            className={`expense-category-section${isDragging ? " dragging" : ""}`}
             style={
                 {
                     "--category-color": getCategoryColor(category),
+                    transform: CSS.Translate.toString(transform),
+                    transition,
                 } as React.CSSProperties
             }
         >
             <div className="expense-category-header-row">
+                <button
+                    type="button"
+                    ref={setActivatorNodeRef}
+                    className="expense-category-drag-handle"
+                    aria-label={`Reorder ${category.name} category`}
+                    {...attributes}
+                    {...listeners}
+                >
+                    ⠿
+                </button>
+
                 <button
                     type="button"
                     className="expense-category-header"

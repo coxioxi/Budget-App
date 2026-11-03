@@ -74,6 +74,27 @@
     font-weight: 500;
 }
 
+/* Unpaid fixed expense past its due date. */
+.expense-item.overdue {
+    background: #fef2f2;
+    box-shadow: inset 3px 0 0 #dc2626;
+}
+
+.expense-item.overdue .expense-item-amount,
+.expense-item.overdue .expense-item-date-field dd {
+    color: #b91c1c;
+}
+
+.expense-item-overdue-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 .expense-item-actions {
     position: relative;
     flex-shrink: 0;

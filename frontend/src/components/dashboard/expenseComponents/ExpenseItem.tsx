@@ -2,12 +2,13 @@
 import { useActionMenu } from "../../../hooks/useActionMenu";
 import "./ExpenseItem.css";
 import type { Expense, ExpenseTab } from "../../../types/expense";
+import { isOverdue } from "../../../utils/recurringExpense";
 
 interface ExpenseItemProps {
     expense: Expense;
     onEdit?: (expense: Expense) => void;
     onDelete?: (expense: Expense) => void;
-    onPaidChange?: (expense: Expense, isPaid: boolean) => void;
+    onPaidChange?: (expense: Expense, markAsPaid: boolean) => void;
     activeTab: ExpenseTab;
 }
 
@@ -44,6 +45,9 @@ function ExpenseItem({
 
     const showDueDate = expense.isFixed || expense.isCredit;
     const showPaidCheckbox = activeTab === "Fixed";
+    // Paid status comes straight from paidDate; null (or missing) is unpaid.
+    const hasBeenPaid = expense.paidDate != null;
+    const overdue = isOverdue(expense);
 
     function handleEdit() {
         closeMenu();
@@ -56,19 +60,18 @@ function ExpenseItem({
     }
 
     function handlePaidChange() {
-        onPaidChange?.(expense, !expense.isPaid);
-        expense.date = !expense.isPaid ? new Date().toISOString().split("T")[0] : null;
+        onPaidChange?.(expense, !hasBeenPaid);
     }
 
     return (
-        <article className="expense-item">
+        <article className={`expense-item${overdue ? " overdue" : ""}`}>
 
             {showPaidCheckbox && (
                     <input
                         type="checkbox"
                         className="expense-item-paid-checkbox"
                         aria-label={`Mark ${expense.description} as paid`}
-                        checked={expense.isPaid}
+                        checked={hasBeenPaid}
                         onChange={() => handlePaidChange()}
                     />
                 )}
@@ -85,12 +88,23 @@ function ExpenseItem({
                     {expense.description}
                 </span>
 
+                {overdue && (
+                    <span className="expense-item-overdue-badge">Overdue</span>
+                )}
+
                 {activeTab === "Fixed" ? (
                     <dl className="expense-item-dates">
                         <div className="expense-item-date-field">
                             <dt>Due date</dt>
                             <dd>{renderLabeledDate(expense.dueDate)}</dd>
                         </div>
+
+                        {expense.paidDate && (
+                            <div className="expense-item-date-field">
+                                <dt>Paid on</dt>
+                                <dd>{renderLabeledDate(expense.paidDate)}</dd>
+                            </div>
+                        )}
                     </dl>
                 ) : (
                     <>

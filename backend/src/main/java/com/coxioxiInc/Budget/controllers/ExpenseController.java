@@ -4,9 +4,7 @@ import com.coxioxiInc.Budget.dtos.SaveExpenseRequest;
 import com.coxioxiInc.Budget.model.Expense;
 import com.coxioxiInc.Budget.services.ExpenseService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
 import org.springframework.security.core.Authentication;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -29,17 +27,17 @@ public class ExpenseController {
     }
 
     @PatchMapping("/{expenseId}")
-    public Expense updateExpense(@RequestBody SaveExpenseRequest request, @PathVariable UUID expenseId, Authentication authentication) {
+    public Expense updateExpense(@RequestBody SaveExpenseRequest request, @PathVariable UUID expenseId, @RequestParam(required = false) LocalDate today, Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
 
-        return service.updateExpense(expenseId, userId, request);
+        return service.updateExpense(expenseId, userId, request, resolveToday(today));
     }
 
     @GetMapping
-    public List<Expense> getAllExpenses(Authentication authentication){
+    public List<Expense> getAllExpenses(@RequestParam(required = false) LocalDate today, Authentication authentication){
         UUID userId = UUID.fromString(authentication.getName());
 
-        return service.getAllExpenses(userId);
+        return service.getAllExpenses(userId, resolveToday(today));
     }
 
     @GetMapping("/{categoryId}")
@@ -61,6 +59,24 @@ public class ExpenseController {
         UUID userId = UUID.fromString(authentication.getName());
 
         return service.getTotalExpenseAmount(userId);
+    }
+
+    /**
+     * "Today" for recurring expenses is the user's local calendar date, which
+     * the frontend sends as ?today=YYYY-MM-DD. The server's date can differ by
+     * a day across time zones, so only that much difference is accepted;
+     * anything else (or no value) falls back to the server's date.
+     */
+    private static LocalDate resolveToday(LocalDate clientToday) {
+        LocalDate serverToday = LocalDate.now();
+
+        if (clientToday == null
+                || clientToday.isBefore(serverToday.minusDays(1))
+                || clientToday.isAfter(serverToday.plusDays(1))) {
+            return serverToday;
+        }
+
+        return clientToday;
     }
 
     @DeleteMapping("/{expenseId}")

@@ -2,6 +2,7 @@ package com.coxioxiInc.Budget.services;
 
 
 import com.coxioxiInc.Budget.dtos.SaveExpenseRequest;
+import com.coxioxiInc.Budget.enums.ExpenseFrequency;
 import com.coxioxiInc.Budget.model.Category;
 import com.coxioxiInc.Budget.model.Expense;
 import com.coxioxiInc.Budget.repositories.CategoryRepository;
@@ -12,7 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -36,15 +39,23 @@ public class ExpenseService {
         expense.setIsCredit(request.isCredit());
         expense.setDate(request.getDate());
         expense.setDueDate(request.getDueDate());
+        expense.setPaidDate(request.getPaidDate());
         expense.setDescription(request.getDescription());
         expense.setIsFixed(request.isFixed());
-        expense.setIsPaid(request.isPaid());
+        expense.setFrequency(request.getFrequency());
+        expense.setRecurrenceStartDate(isRecurringFixed(expense) ? expense.getDueDate() : null);
 
         return repository.save(expense);
     }
 
-    public Expense updateExpense(UUID expenseId, UUID userId, SaveExpenseRequest request) {
+    public Expense updateExpense(UUID expenseId, UUID userId, SaveExpenseRequest request, LocalDate today) {
         Expense expense = repository.findByIdAndUserId(expenseId, userId).orElseThrow(() -> new RuntimeException("Expense not found"));
+
+        // Editing the due date or frequency starts a new schedule; any other
+        // edit (amount, paid checkbox, ...) keeps the existing one.
+        boolean scheduleChanged = !Objects.equals(expense.getDueDate(), request.getDueDate())
+                || expense.getFrequency() != request.getFrequency()
+                || expense.getRecurrenceStartDate() == null;
 
         Category category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new RuntimeException("Category not found"));
@@ -55,15 +66,45 @@ public class ExpenseService {
         expense.setIsCredit(request.isCredit());
         expense.setDate(request.getDate());
         expense.setDueDate(request.getDueDate());
+        expense.setPaidDate(request.getPaidDate());
         expense.setDescription(request.getDescription());
         expense.setIsFixed(request.isFixed());
-        expense.setIsPaid(request.isPaid());
+        expense.setFrequency(request.getFrequency());
+
+        if (!isRecurringFixed(expense)) {
+            expense.setRecurrenceStartDate(null);
+        } else if (scheduleChanged) {
+            expense.setRecurrenceStartDate(expense.getDueDate());
+        }
+
+        // The edit itself can end the current period (e.g. a due date moved
+        // into the past on a paid expense).
+        rollOverIfPeriodEnded(expense, today);
 
         return repository.save(expense);
     }
 
-    public List<Expense> getAllExpenses(UUID userId) {
-        return repository.findAllByUserId(userId);
+    /**
+     * Returns the user's expenses, first moving any paid recurring expense
+     * whose period has ended on to its next period. Expenses that don't need
+     * it are left untouched, so calling this repeatedly writes nothing extra.
+     */
+    @Transactional
+    public List<Expense> getAllExpenses(UUID userId, LocalDate today) {
+        List<Expense> expenses = repository.findAllByUserId(userId);
+        List<Expense> rolledOver = new ArrayList<>();
+
+        for (Expense expense : expenses) {
+            if (rollOverIfPeriodEnded(expense, today)) {
+                rolledOver.add(expense);
+            }
+        }
+
+        if (!rolledOver.isEmpty()) {
+            repository.saveAll(rolledOver);
+        }
+
+        return expenses;
     }
 
     public List<Expense> getExpenseByCategory(UUID userId, UUID categoryId) {
@@ -76,6 +117,62 @@ public class ExpenseService {
 
     public BigDecimal getExpenseInTimeWindow(LocalDate startDate, LocalDate endDate, UUID userId) {
         return repository.sumAmountsByDateRangeAndUserId(startDate, endDate, userId);
+    }
+
+    private static boolean isRecurringFixed(Expense expense) {
+        return expense.getIsFixed()
+                && !expense.getIsCredit()
+                && expense.getFrequency() != null;
+    }
+
+    /**
+     * Moves a paid recurring expense to its next period once the current one
+     * has ended: the due date advances along its schedule and it becomes
+     * unpaid. Returns whether anything changed.
+     *
+     * The period ends once today is past both the due date and the paid date:
+     * - Paid on or before the due date: it stays paid until the due date passes.
+     * - Paid late: the payment settles the overdue period, so it stays paid for
+     *   the rest of that day and moves to the next period the day after.
+     *
+     * Only one period is advanced at a time, so periods missed in between show
+     * up as overdue instead of being skipped silently.
+     */
+    private static boolean rollOverIfPeriodEnded(Expense expense, LocalDate today) {
+        LocalDate dueDate = expense.getDueDate();
+        LocalDate paidDate = expense.getPaidDate();
+
+        if (!isRecurringFixed(expense) || dueDate == null || paidDate == null) {
+            return false;
+        }
+
+        LocalDate periodEnd = paidDate.isAfter(dueDate) ? paidDate : dueDate;
+
+        if (!today.isAfter(periodEnd)) {
+            return false;
+        }
+
+        // Expenses saved before the start date existed begin their schedule here.
+        LocalDate startDate = expense.getRecurrenceStartDate() != null
+                ? expense.getRecurrenceStartDate()
+                : dueDate;
+
+        expense.setRecurrenceStartDate(startDate);
+        expense.setDueDate(nextOccurrenceAfter(startDate, expense.getFrequency(), dueDate));
+        expense.setPaidDate(null);
+
+        return true;
+    }
+
+    private static LocalDate nextOccurrenceAfter(LocalDate startDate, ExpenseFrequency frequency, LocalDate after) {
+        long n = 0;
+        LocalDate occurrence = frequency.occurrence(startDate, n);
+
+        while (!occurrence.isAfter(after)) {
+            occurrence = frequency.occurrence(startDate, ++n);
+        }
+
+        return occurrence;
     }
 
     @Transactional

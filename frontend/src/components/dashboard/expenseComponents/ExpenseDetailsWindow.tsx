@@ -1,9 +1,29 @@
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+    closestCenter,
+    DndContext,
+    DragOverlay,
+    KeyboardSensor,
+    PointerSensor,
+    useSensor,
+    useSensors,
+    type Announcements,
+    type DragEndEvent,
+    type DragStartEvent,
+} from "@dnd-kit/core";
+import {
+    arrayMove,
+    SortableContext,
+    sortableKeyboardCoordinates,
+    verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { UserAuth } from "../../../context/AuthContext";
 import type { Category } from "../../../types/category";
 import type {Expense, ExpenseDateRange, ExpenseTab } from "../../../types/expense";
-import { formatDate, getDateBounds } from "../../../utils/expenseDateRange";
+import { getDateBounds } from "../../../utils/expenseDateRange";
+import { getTodayDate } from "../../../utils/recurringExpense";
+import { getCategoryColor } from "../../../utils/categoryColor";
 import ExpenseCategorySection from "./ExpenseCategorySection";
 import "./ExpenseDetailsWindow.css";
 import ExpenseForm from "./ExpenseForm";
@@ -36,6 +56,22 @@ function getRangeLabel(dateRange: ExpenseDateRange): string {
         default:
             return dateRange;
     }
+}
+
+// The body PATCH /api/expense/{id} expects. It replaces every field, so
+// callers pass the whole expense with only their change applied.
+function toSaveExpenseRequest(expense: Expense) {
+    return {
+        amount: expense.amount,
+        description: expense.description,
+        isFixed: expense.isFixed,
+        isCredit: expense.isCredit,
+        date: expense.date,
+        dueDate: expense.dueDate,
+        categoryId: expense.category.id,
+        paidDate: expense.paidDate,
+        frequency: expense.frequency,
+    };
 }
 
 // Credit card expenses belong only to the Credit Card tab, never to Fixed/Non-Fixed.
@@ -100,6 +136,111 @@ function ExpenseDetailsWindow({
             )
         );
     }, []);
+
+    // ---- Category drag and drop -----------------------------------------
+
+    const [draggedCategoryId, setDraggedCategoryId] = useState<string | null>(null);
+    // Read by the Escape handler, which must not close the window while
+    // Escape is cancelling a keyboard drag.
+    const isDraggingCategoryRef = useRef(false);
+
+    const dragSensors = useSensors(
+        // A few pixels of movement before a drag starts, so a plain click on
+        // the handle does nothing.
+        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+        useSensor(KeyboardSensor, {
+            coordinateGetter: sortableKeyboardCoordinates,
+        })
+    );
+
+    const getCategoryName = useCallback(
+        (id: string | number) =>
+            categories.find((category) => category.id === id)?.name ?? "category",
+        [categories]
+    );
+
+    // Screen reader messages that use category names instead of ids.
+    const dragAnnouncements: Announcements = useMemo(
+        () => ({
+            onDragStart: ({ active }) =>
+                `Picked up ${getCategoryName(active.id)}.`,
+            onDragOver: ({ active, over }) =>
+                over
+                    ? `${getCategoryName(active.id)} is over ${getCategoryName(over.id)}.`
+                    : `${getCategoryName(active.id)} is no longer over a category.`,
+            onDragEnd: ({ active, over }) =>
+                over
+                    ? `${getCategoryName(active.id)} was dropped at the position of ${getCategoryName(over.id)}.`
+                    : `${getCategoryName(active.id)} was dropped.`,
+            onDragCancel: ({ active }) =>
+                `Moving ${getCategoryName(active.id)} was cancelled.`,
+        }),
+        [getCategoryName]
+    );
+
+    function handleCategoryDragStart({ active }: DragStartEvent) {
+        isDraggingCategoryRef.current = true;
+        setDraggedCategoryId(String(active.id));
+    }
+
+    function handleCategoryDragCancel() {
+        isDraggingCategoryRef.current = false;
+        setDraggedCategoryId(null);
+    }
+
+    // Reorders right away, then saves; if saving fails the previous order
+    // comes back so nothing is silently lost.
+    async function handleCategoryDragEnd({ active, over }: DragEndEvent) {
+        isDraggingCategoryRef.current = false;
+        setDraggedCategoryId(null);
+
+        if (!session || !over || active.id === over.id) {
+            return;
+        }
+
+        const previousCategories = categories;
+        const reorderedCategories = arrayMove(
+            previousCategories,
+            previousCategories.findIndex((category) => category.id === active.id),
+            previousCategories.findIndex((category) => category.id === over.id)
+        );
+
+        setCategories(reorderedCategories);
+
+        try {
+            const response = await fetch(
+                "http://localhost:8080/api/category/order",
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${session.access_token}`,
+                    },
+                    body: JSON.stringify({
+                        categoryIds: reorderedCategories.map((category) => category.id),
+                    }),
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to save the category order.");
+            }
+        } catch (err) {
+            console.error(err);
+            // Only undo if nothing changed the list since; a later reorder
+            // sends the complete order again anyway.
+            setCategories((currentCategories) =>
+                currentCategories === reorderedCategories
+                    ? previousCategories
+                    : currentCategories
+            );
+            window.alert("Could not save the new category order. Please try again.");
+        }
+    }
+
+    const draggedCategory = categories.find(
+        (category) => category.id === draggedCategoryId
+    );
 
     const handleDeleteCategory = useCallback(
         async (category: Category) => {
@@ -225,8 +366,10 @@ function ExpenseDetailsWindow({
             setExpenseError("");
 
             try {
+                // The backend moves paid recurring expenses whose period has
+                // ended to their next period, using the user's local date.
                 const response = await fetch(
-                    "http://localhost:8080/api/expense",
+                    `http://localhost:8080/api/expense?today=${getTodayDate()}`,
                     {
                         method: "GET",
                         headers: {
@@ -262,46 +405,52 @@ function ExpenseDetailsWindow({
 
     
     const handlePaidChange = useCallback(
-        async (expense: Expense, isPaid: boolean): Promise<void> => {
+        async (expense: Expense, markAsPaid: boolean): Promise<void> => {
             if (!session) {
                 return;
             }
 
-            // A fixed expense's date records when it was marked as paid.
-            const date = expense.isFixed
-                ? isPaid ? formatDate(new Date()) : null
-                : expense.date;
+            // Paid on today's local date; null means unpaid.
+            const today = getTodayDate();
+            const paidDate = markAsPaid ? today : null;
 
-            const response = await fetch(
-                `http://localhost:8080/api/expense/${expense.id}`,
-                {
-                    method: "PATCH",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${session.access_token}`,
-                    },
-                    body: JSON.stringify({
-                        amount: expense.amount,
-                        description: expense.description,
-                        isFixed: expense.isFixed,
-                        isCredit: expense.isCredit,
-                        date,
-                        dueDate: expense.dueDate,
-                        categoryId: expense.category.id,
-                        id: expense.id,
-                        isPaid 
-                    }),
+            let savedExpense: Expense;
+
+            try {
+                // PATCH replaces every field, so send the others unchanged.
+                const response = await fetch(
+                    `http://localhost:8080/api/expense/${expense.id}?today=${today}`,
+                    {
+                        method: "PATCH",
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: `Bearer ${session.access_token}`,
+                        },
+                        body: JSON.stringify(
+                            toSaveExpenseRequest({ ...expense, paidDate })
+                        ),
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to update expense payment status.");
                 }
-            );
 
-            if (!response.ok) {
-                throw new Error("Failed to update expense payment status.");
+                savedExpense = await response.json();
+            } catch (err) {
+                // The checkbox reads paidDate from state, so leaving state
+                // untouched keeps it showing the last saved status.
+                console.error(err);
+                window.alert(
+                    `Could not update the payment status of "${expense.description}". Please try again.`
+                );
+                return;
             }
 
             setExpenses((previousExpenses) =>
                 previousExpenses.map((currentExpense) =>
                     currentExpense.id === expense.id
-                        ? { ...currentExpense, isPaid, date }
+                        ? savedExpense
                         : currentExpense
                 )
             );
@@ -323,6 +472,7 @@ function ExpenseDetailsWindow({
     }, [fetchExpenses]);
 
     // Swap in the saved expense; tab, category and totals are derived from it.
+    // An edited due date or frequency can end the current period, so check.
     const handleExpenseUpdated = useCallback((updatedExpense: Expense) => {
         setExpenses((previousExpenses) =>
             previousExpenses.map((currentExpense) =>
@@ -336,7 +486,14 @@ function ExpenseDetailsWindow({
     // Close the window when Escape is pressed.
     useEffect(() => {
         function handleKeyDown(event: KeyboardEvent) {
-            if (event.key === "Escape") {
+            // Escape during a keyboard drag only cancels the drag. The drag
+            // library may handle the key before or after this listener, so
+            // check both the flag and whether it already handled the key.
+            if (
+                event.key === "Escape" &&
+                !isDraggingCategoryRef.current &&
+                !event.defaultPrevented
+            ) {
                 onClose();
             }
         }
@@ -675,27 +832,65 @@ function ExpenseDetailsWindow({
                             No categories found.
                         </p>
                     ) : (
-                        <div className="expense-category-list">
-                            {categories.map((category) => {
-                                const categoryExpenses = filteredExpenses.filter(
-                                (expense) => expense.category?.id === category.id
-                            );
+                        <DndContext
+                            sensors={dragSensors}
+                            collisionDetection={closestCenter}
+                            accessibility={{ announcements: dragAnnouncements }}
+                            onDragStart={handleCategoryDragStart}
+                            onDragEnd={handleCategoryDragEnd}
+                            onDragCancel={handleCategoryDragCancel}
+                        >
+                            <SortableContext
+                                items={categories.map((category) => category.id)}
+                                strategy={verticalListSortingStrategy}
+                            >
+                                <div className="expense-category-list">
+                                    {categories.map((category) => {
+                                        const categoryExpenses = filteredExpenses.filter(
+                                            (expense) => expense.category?.id === category.id
+                                        );
 
-                                return (
-                                    <ExpenseCategorySection
-                                        key={category.id}
-                                        category={category}
-                                        expenses={categoryExpenses}
-                                        activeTab={activeTab}
-                                        onPaidChange={handlePaidChange}
-                                        onExpenseDeleted={refreshExpenses}
-                                        onEdit={setExpenseToEdit}
-                                        onEditCategory={setCategoryToEdit}
-                                        onDeleteCategory={handleDeleteCategory}
-                                    />
-                                );
-                            })}
-                        </div>
+                                        return (
+                                            <ExpenseCategorySection
+                                                key={category.id}
+                                                category={category}
+                                                expenses={categoryExpenses}
+                                                activeTab={activeTab}
+                                                onPaidChange={handlePaidChange}
+                                                onExpenseDeleted={refreshExpenses}
+                                                onEdit={setExpenseToEdit}
+                                                onEditCategory={setCategoryToEdit}
+                                                onDeleteCategory={handleDeleteCategory}
+                                            />
+                                        );
+                                    })}
+                                </div>
+                            </SortableContext>
+
+                            {/* Follows the pointer while the section itself
+                                stays in the list as the drop placeholder. */}
+                            <DragOverlay>
+                                {draggedCategory && (
+                                    <div
+                                        className="expense-category-drag-preview"
+                                        style={
+                                            {
+                                                "--category-color": getCategoryColor(draggedCategory),
+                                            } as React.CSSProperties
+                                        }
+                                    >
+                                        <span className="expense-category-drag-handle" aria-hidden="true">
+                                            ⠿
+                                        </span>
+                                        <span
+                                            className="expense-category-color"
+                                            aria-hidden="true"
+                                        />
+                                        {draggedCategory.name}
+                                    </div>
+                                )}
+                            </DragOverlay>
+                        </DndContext>
                     )}
                 </section>
             </section>

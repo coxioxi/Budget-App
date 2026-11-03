@@ -8,7 +8,7 @@ type Expense = {
     dateTime: string;
     dueDate: string;
     amount: number;
-    isPaid: boolean;
+    paidDate: string | null;
     isFixed: boolean;
     isCredit: boolean;
 };
@@ -32,7 +32,7 @@ const Dashboard = () => {
                 description: "Test expense",
                 dateTime: new Date().toISOString(),
                 dueDate: new Date().toISOString(),
-                isPaid: true,
+                paidDate: new Date().toISOString().split("T")[0],
                 isFixed: false,
                 isCredit: false,
                 amount: 100
@@ -70,7 +70,7 @@ const Dashboard = () => {
                     description: "Updated expense",
                     dateTime: new Date().toISOString(),
                     dueDate: new Date().toISOString(),
-                    isPaid: true,
+                    paidDate: new Date().toISOString().split("T")[0],
                     isFixed: false,
                     isCredit: false,
                     amount: 150

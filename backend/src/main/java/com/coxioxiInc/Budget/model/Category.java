@@ -25,6 +25,10 @@ public class Category {
 
     private Color color;
 
+    // Position in the user's category list (0 = first). Null for categories
+    // created before ordering existed; those are listed last.
+    private Integer displayOrder;
+
     public void setUserId(UUID userId) {
         this.userId = userId;
     }
@@ -49,5 +53,13 @@ public class Category {
 
     public String getName() {
         return name;
+    }
+
+    public Integer getDisplayOrder() {
+        return displayOrder;
+    }
+
+    public void setDisplayOrder(Integer displayOrder) {
+        this.displayOrder = displayOrder;
     }
 }
