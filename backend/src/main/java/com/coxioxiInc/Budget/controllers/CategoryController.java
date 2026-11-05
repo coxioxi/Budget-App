@@ -43,7 +43,7 @@ public class CategoryController {
     public List<Category> reorderCategories(@RequestBody ReorderCategoriesRequest request, Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
 
-        return service.reorderCategories(userId, request.getCategoryIds());
+        return service.reorderCategories(userId, request.getCategoryIds(), request.isFixed());
     }
 
     @GetMapping("/{name}")

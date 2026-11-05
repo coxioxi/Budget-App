@@ -24,6 +24,10 @@ import type {Expense, ExpenseDateRange, ExpenseTab } from "../../../types/expens
 import { getDateBounds } from "../../../utils/expenseDateRange";
 import { getTodayDate } from "../../../utils/recurringExpense";
 import { getCategoryColor } from "../../../utils/categoryColor";
+import {
+    getCategoryOrderField,
+    sortCategoriesForTab,
+} from "../../../utils/category";
 import ExpenseCategorySection from "./ExpenseCategorySection";
 import "./ExpenseDetailsWindow.css";
 import ExpenseForm from "./ExpenseForm";
@@ -153,6 +157,40 @@ function ExpenseDetailsWindow({
         })
     );
 
+    // Each tab has its own saved order; the list is sorted for the active one.
+    // Open category sections, tracked per tab so opening one on a tab
+    // doesn't open it on the others. Lives here because the same section
+    // components are reused when the tab changes.
+    const [expandedCategoryIds, setExpandedCategoryIds] = useState<
+        Record<ExpenseTab, ReadonlySet<string>>
+    >({
+        "Non-Fixed": new Set(),
+        Fixed: new Set(),
+        "Credit Card": new Set(),
+    });
+
+    const toggleCategoryExpanded = useCallback(
+        (categoryId: string) => {
+            setExpandedCategoryIds((previous) => {
+                const tabIds = new Set(previous[activeTab]);
+
+                if (tabIds.has(categoryId)) {
+                    tabIds.delete(categoryId);
+                } else {
+                    tabIds.add(categoryId);
+                }
+
+                return { ...previous, [activeTab]: tabIds };
+            });
+        },
+        [activeTab]
+    );
+
+    const orderedCategories = useMemo(
+        () => sortCategoriesForTab(categories, activeTab),
+        [categories, activeTab]
+    );
+
     const getCategoryName = useCallback(
         (id: string | number) =>
             categories.find((category) => category.id === id)?.name ?? "category",
@@ -199,11 +237,20 @@ function ExpenseDetailsWindow({
         }
 
         const previousCategories = categories;
-        const reorderedCategories = arrayMove(
-            previousCategories,
-            previousCategories.findIndex((category) => category.id === active.id),
-            previousCategories.findIndex((category) => category.id === over.id)
+        const orderField = getCategoryOrderField(activeTab);
+        const reorderedIds = arrayMove(
+            orderedCategories.map((category) => category.id),
+            orderedCategories.findIndex((category) => category.id === active.id),
+            orderedCategories.findIndex((category) => category.id === over.id)
         );
+
+        // The list is sorted from these positions, so set them right away
+        // for this tab only; the other tab's order is untouched.
+        const positions = new Map(reorderedIds.map((id, position) => [id, position]));
+        const reorderedCategories = previousCategories.map((category) => ({
+            ...category,
+            [orderField]: positions.get(category.id) ?? null,
+        }));
 
         setCategories(reorderedCategories);
 
@@ -217,7 +264,8 @@ function ExpenseDetailsWindow({
                         Authorization: `Bearer ${session.access_token}`,
                     },
                     body: JSON.stringify({
-                        categoryIds: reorderedCategories.map((category) => category.id),
+                        categoryIds: reorderedIds,
+                        isFixed: orderField === "fixedDisplayOrder",
                     }),
                 }
             );
@@ -225,6 +273,26 @@ function ExpenseDetailsWindow({
             if (!response.ok) {
                 throw new Error("Failed to save the category order.");
             }
+
+            // Use the positions the backend saved.
+            const savedCategories: Category[] = await response.json();
+            const savedById = new Map(
+                savedCategories.map((category) => [category.id, category])
+            );
+
+            setCategories((currentCategories) =>
+                currentCategories.map((category) => {
+                    const saved = savedById.get(category.id);
+
+                    return saved
+                        ? {
+                              ...category,
+                              fixedDisplayOrder: saved.fixedDisplayOrder,
+                              nonFixedDisplayOrder: saved.nonFixedDisplayOrder,
+                          }
+                        : category;
+                })
+            );
         } catch (err) {
             console.error(err);
             // Only undo if nothing changed the list since; a later reorder
@@ -778,7 +846,7 @@ function ExpenseDetailsWindow({
                                 <div onMouseDown={(event) => event.stopPropagation()}>
                                     <ExpenseForm
                                         activeTab={activeTab}
-                                        categories={categories}
+                                        categories={orderedCategories}
                                         loadingCategories={loadingCategories}
                                         categoryError={categoryError}
                                         onCategoryCreated={handleCategoryCreated}
@@ -803,7 +871,7 @@ function ExpenseDetailsWindow({
                                         key={expenseToEdit.id}
                                         activeTab={activeTab}
                                         expense={expenseToEdit}
-                                        categories={categories}
+                                        categories={orderedCategories}
                                         loadingCategories={loadingCategories}
                                         categoryError={categoryError}
                                         onCategoryCreated={handleCategoryCreated}
@@ -841,11 +909,11 @@ function ExpenseDetailsWindow({
                             onDragCancel={handleCategoryDragCancel}
                         >
                             <SortableContext
-                                items={categories.map((category) => category.id)}
+                                items={orderedCategories.map((category) => category.id)}
                                 strategy={verticalListSortingStrategy}
                             >
                                 <div className="expense-category-list">
-                                    {categories.map((category) => {
+                                    {orderedCategories.map((category) => {
                                         const categoryExpenses = filteredExpenses.filter(
                                             (expense) => expense.category?.id === category.id
                                         );
@@ -861,6 +929,8 @@ function ExpenseDetailsWindow({
                                                 onEdit={setExpenseToEdit}
                                                 onEditCategory={setCategoryToEdit}
                                                 onDeleteCategory={handleDeleteCategory}
+                                                isExpanded={expandedCategoryIds[activeTab].has(category.id)}
+                                                onToggleExpanded={toggleCategoryExpanded}
                                             />
                                         );
                                     })}

@@ -123,18 +123,32 @@ class CategoryControllerTests {
         ).andExpect(status().isUnauthorized());
     }
 
-    @Test
-    void reorderCategoriesPassesTheIdsInOrderForTheSignedInUser() throws Exception {
-        UUID first = UUID.randomUUID();
-        UUID second = UUID.randomUUID();
-
+    private void reorder(UUID first, UUID second, boolean isFixed) throws Exception {
         mockMvc.perform(
                 put("/api/category/order")
                         .with(jwt().jwt(jwt -> jwt.subject(USER_ID.toString())))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"categoryIds\": [\"" + second + "\", \"" + first + "\"]}")
+                        .content("{\"categoryIds\": [\"" + second + "\", \"" + first + "\"], \"isFixed\": " + isFixed + "}")
         ).andExpect(status().isOk());
+    }
 
-        verify(service).reorderCategories(USER_ID, java.util.List.of(second, first));
+    @Test
+    void reorderCategoriesForTheFixedTab() throws Exception {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+
+        reorder(first, second, true);
+
+        verify(service).reorderCategories(USER_ID, java.util.List.of(second, first), true);
+    }
+
+    @Test
+    void reorderCategoriesForTheNonFixedTab() throws Exception {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+
+        reorder(first, second, false);
+
+        verify(service).reorderCategories(USER_ID, java.util.List.of(second, first), false);
     }
 }

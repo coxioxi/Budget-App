@@ -19,7 +19,7 @@ public class CreditCardService {
         CreditCard creditCard = new CreditCard();
 
         creditCard.setBankName(request.getBankName());
-        creditCard.setLimit(request.getLimit());
+        creditCard.setLimit(request.getCreditLimit());
         creditCard.setDueDate(request.getDueDate());
 
         return repository.save(creditCard);
@@ -29,7 +29,7 @@ public class CreditCardService {
         CreditCard creditCard = repository.findByIdAndUserId(request.getId(), userId).orElseThrow(() -> new RuntimeException("Credit card not found"));
 
         creditCard.setBankName(request.getBankName());
-        creditCard.setLimit(request.getLimit());
+        creditCard.setLimit(request.getCreditLimit());
         creditCard.setDueDate(request.getDueDate());
 
         return repository.save(creditCard);

@@ -35,8 +35,10 @@ public class CategoryService {
         category.setUserId(userId);
         category.setName(request.getName());
         category.setColor(request.getColor());
+
         // New categories go to the end of the user's list.
-        category.setDisplayOrder(repository.findMaxDisplayOrderByUserId(userId) + 1);
+        category.setNonFixedDisplayOrder(repository.findMaxNonFixedDisplayOrderByUserId(userId) + 1);
+        category.setFixedDisplayOrder(repository.findMaxFixedDisplayOrderByUserId(userId) + 1);
 
         return repository.save(category);
     }
@@ -55,7 +57,7 @@ public class CategoryService {
     }
 
     public List<Category> getAllCategories(UUID userId) {
-        return repository.findAllByUserIdOrderByDisplayOrderAscNameAsc(userId);
+        return repository.findAllByUserId(userId);
     }
 
     /**
@@ -64,7 +66,7 @@ public class CategoryService {
      * tampered list can't reorder (or reference) anyone else's categories.
      */
     @Transactional
-    public List<Category> reorderCategories(UUID userId, List<UUID> categoryIds) {
+    public List<Category> reorderCategories(UUID userId, List<UUID> categoryIds, boolean isFixed) {
         if (categoryIds == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "categoryIds is required");
         }
@@ -84,7 +86,11 @@ public class CategoryService {
         List<Category> ordered = new ArrayList<>(categoryIds.size());
         for (int position = 0; position < categoryIds.size(); position++) {
             Category category = userCategories.get(categoryIds.get(position));
-            category.setDisplayOrder(position);
+
+            if (isFixed)
+                category.setFixedDisplayOrder(position);
+            else
+                category.setNonFixedDisplayOrder(position);
             ordered.add(category);
         }
 

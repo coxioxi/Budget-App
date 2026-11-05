@@ -18,7 +18,7 @@ public class CreditCard {
     private UUID userId;
 
     private String bankName;
-    private BigDecimal limit;
+    private BigDecimal creditLimit;
     private LocalDate dueDate;
     private LocalDate paidDate;
 
@@ -35,7 +35,7 @@ public class CreditCard {
     }
 
     public BigDecimal getLimit() {
-        return limit;
+        return creditLimit;
     }
 
     public LocalDate getDueDate() {
@@ -51,7 +51,7 @@ public class CreditCard {
     }
 
     public void setLimit(BigDecimal limit) {
-        this.limit = limit;
+        this.creditLimit = limit;
     }
 
     public void setDueDate(LocalDate dueDate) {

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { UserAuth } from "../../../context/AuthContext";
@@ -19,6 +19,9 @@ interface ExpenseCategorySectionProps {
     onEdit?: (expense: Expense) => void;
     onEditCategory?: (category: Category) => void;
     onDeleteCategory?: (category: Category) => void;
+    // Open/closed state is owned by the window so each tab keeps its own.
+    isExpanded: boolean;
+    onToggleExpanded: (categoryId: string) => void;
 }
 
 function ExpenseCategorySection({
@@ -30,8 +33,9 @@ function ExpenseCategorySection({
     onEdit,
     onEditCategory,
     onDeleteCategory,
+    isExpanded,
+    onToggleExpanded,
 }: ExpenseCategorySectionProps) {
-    const [isExpanded, setIsExpanded] = useState(false);
     const { session } = UserAuth();
     const { isMenuOpen, menuRef, toggleMenu, closeMenu } = useActionMenu();
 
@@ -115,7 +119,7 @@ function ExpenseCategorySection({
                     type="button"
                     className="expense-category-header"
                     aria-expanded={isExpanded}
-                    onClick={() => setIsExpanded((previous) => !previous)}
+                    onClick={() => onToggleExpanded(category.id)}
                 >
                     <span className="expense-category-name">
                         <span

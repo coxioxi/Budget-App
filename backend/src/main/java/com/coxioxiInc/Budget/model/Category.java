@@ -25,9 +25,16 @@ public class Category {
 
     private Color color;
 
-    // Position in the user's category list (0 = first). Null for categories
-    // created before ordering existed; those are listed last.
-    private Integer displayOrder;
+    /**
+     * Position in the user's category list (0 = first). Null for categories
+     * created before ordering existed; those are listed last.
+     */
+
+    // The display order on the non-fixed expenses tab
+    private Integer nonFixedDisplayOrder;
+
+    // The display order on the fixed expenses tab
+    private Integer fixedDisplayOrder;
 
     public void setUserId(UUID userId) {
         this.userId = userId;
@@ -40,6 +47,12 @@ public class Category {
     public void setColor(Color color) {
         this.color = color;
     }
+
+    public void setNonFixedDisplayOrder(Integer displayOrder) {
+        this.nonFixedDisplayOrder = displayOrder;
+    }
+
+    public void setFixedDisplayOrder(Integer displayOrder) {this.fixedDisplayOrder = displayOrder;}
 
     public UUID getId() {return id;}
 
@@ -55,11 +68,9 @@ public class Category {
         return name;
     }
 
-    public Integer getDisplayOrder() {
-        return displayOrder;
+    public Integer getNonFixedDisplayOrder() {
+        return nonFixedDisplayOrder;
     }
 
-    public void setDisplayOrder(Integer displayOrder) {
-        this.displayOrder = displayOrder;
-    }
+    public Integer getFixedDisplayOrder() {return fixedDisplayOrder;}
 }

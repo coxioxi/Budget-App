@@ -50,24 +50,43 @@ class CategoryOrderTests {
 
     private void assertRejected(List<UUID> categoryIds) {
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> service.reorderCategories(USER_ID, categoryIds));
+                () -> service.reorderCategories(USER_ID, categoryIds, true));
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
         verify(repository, never()).saveAll(anyList());
     }
 
     @Test
-    void savesTheGivenOrderAsPositions() {
+    void reorderingTheFixedTabLeavesTheNonFixedOrderAlone() {
         Category food = category("Food");
         Category rent = category("Rent");
         Category fun = category("Fun");
         userHas(food, rent, fun);
 
-        List<Category> ordered = service.reorderCategories(USER_ID, List.of(fun.getId(), food.getId(), rent.getId()));
+        List<Category> ordered = service.reorderCategories(USER_ID, List.of(fun.getId(), food.getId(), rent.getId()), true);
 
         assertEquals(List.of(fun, food, rent), ordered);
-        assertEquals(0, fun.getDisplayOrder());
-        assertEquals(1, food.getDisplayOrder());
-        assertEquals(2, rent.getDisplayOrder());
+        assertEquals(0, fun.getFixedDisplayOrder());
+        assertEquals(1, food.getFixedDisplayOrder());
+        assertEquals(2, rent.getFixedDisplayOrder());
+        assertNull(fun.getNonFixedDisplayOrder());
+        assertNull(food.getNonFixedDisplayOrder());
+        assertNull(rent.getNonFixedDisplayOrder());
+    }
+
+    @Test
+    void reorderingTheNonFixedTabLeavesTheFixedOrderAlone() {
+        Category food = category("Food");
+        Category rent = category("Rent");
+        food.setFixedDisplayOrder(0);
+        rent.setFixedDisplayOrder(1);
+        userHas(food, rent);
+
+        service.reorderCategories(USER_ID, List.of(rent.getId(), food.getId()), false);
+
+        assertEquals(0, rent.getNonFixedDisplayOrder());
+        assertEquals(1, food.getNonFixedDisplayOrder());
+        assertEquals(0, food.getFixedDisplayOrder());
+        assertEquals(1, rent.getFixedDisplayOrder());
     }
 
     @Test
@@ -91,28 +110,37 @@ class CategoryOrderTests {
     }
 
     @Test
-    void newCategoriesGoToTheEndOfTheUsersList() {
+    void newCategoriesGoToTheEndOfEachTabSeparately() {
         when(repository.findByNameAndUserId(any(), eq(USER_ID))).thenReturn(Optional.empty());
-        when(repository.findMaxDisplayOrderByUserId(USER_ID)).thenReturn(4);
+        // Different lengths prove each tab uses its own maximum.
+        when(repository.findMaxFixedDisplayOrderByUserId(USER_ID)).thenReturn(4);
+        when(repository.findMaxNonFixedDisplayOrderByUserId(USER_ID)).thenReturn(1);
         when(repository.save(any(Category.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         SaveCategoryRequest request = new SaveCategoryRequest();
         request.setName("Travel");
         request.setColor("#2563eb");
 
-        assertEquals(5, service.createUserCategory(USER_ID, request).getDisplayOrder());
+        Category created = service.createUserCategory(USER_ID, request);
+
+        assertEquals(5, created.getFixedDisplayOrder());
+        assertEquals(2, created.getNonFixedDisplayOrder());
     }
 
     @Test
     void firstCategoryStartsAtZero() {
         when(repository.findByNameAndUserId(any(), eq(USER_ID))).thenReturn(Optional.empty());
-        when(repository.findMaxDisplayOrderByUserId(USER_ID)).thenReturn(-1);
+        when(repository.findMaxFixedDisplayOrderByUserId(USER_ID)).thenReturn(-1);
+        when(repository.findMaxNonFixedDisplayOrderByUserId(USER_ID)).thenReturn(-1);
         when(repository.save(any(Category.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         SaveCategoryRequest request = new SaveCategoryRequest();
         request.setName("Undefined");
         request.setColor("#808080");
 
-        assertEquals(0, service.createUserCategory(USER_ID, request).getDisplayOrder());
+        Category created = service.createUserCategory(USER_ID, request);
+
+        assertEquals(0, created.getFixedDisplayOrder());
+        assertEquals(0, created.getNonFixedDisplayOrder());
     }
 }

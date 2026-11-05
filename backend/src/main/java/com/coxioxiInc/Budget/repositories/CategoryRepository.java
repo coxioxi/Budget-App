@@ -21,11 +21,11 @@ public interface CategoryRepository extends JpaRepository<Category, UUID> {
 
     List<Category> findAllByUserId(UUID userId);
 
-    // Unordered categories (null displayOrder) sort last in PostgreSQL.
-    List<Category> findAllByUserIdOrderByDisplayOrderAscNameAsc(UUID userId);
+    @Query("SELECT COALESCE(MAX(c.nonFixedDisplayOrder), -1) FROM Category c WHERE c.userId = :userId")
+    int findMaxNonFixedDisplayOrderByUserId(@Param("userId") UUID userId);
 
-    @Query("SELECT COALESCE(MAX(c.displayOrder), -1) FROM Category c WHERE c.userId = :userId")
-    int findMaxDisplayOrderByUserId(@Param("userId") UUID userId);
+    @Query("SELECT COALESCE(MAX(c.fixedDisplayOrder), -1) FROM Category c WHERE c.userId = :userId")
+    int findMaxFixedDisplayOrderByUserId(@Param("userId") UUID userId);
 
     Optional<Category> findByNameAndColorAndUserId(String name, Color color, UUID userId);
 }
