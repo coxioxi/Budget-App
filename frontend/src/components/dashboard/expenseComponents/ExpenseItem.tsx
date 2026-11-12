@@ -4,6 +4,7 @@ import "./ExpenseItem.css";
 import type { Expense, ExpenseTab } from "../../../types/expense";
 import { isOverdue } from "../../../utils/recurringExpense";
 import { getExpenseType } from "../../../utils/expenseType";
+import { formatDisplayDate } from "../../../utils/expenseDateRange";
 
 interface ExpenseItemProps {
     expense: Expense;
@@ -11,20 +12,6 @@ interface ExpenseItemProps {
     onDelete?: (expense: Expense) => void;
     onPaidChange?: (expense: Expense, markAsPaid: boolean) => void;
     activeTab: ExpenseTab;
-}
-
-function formatDisplayDate(date: string): string {
-    const parsedDate = new Date(`${date}T00:00:00`);
-
-    if (Number.isNaN(parsedDate.getTime())) {
-        return date;
-    }
-
-    return parsedDate.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-    });
 }
 
 function renderLabeledDate(date?: string | null) {

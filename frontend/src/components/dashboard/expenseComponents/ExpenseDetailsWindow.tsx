@@ -27,12 +27,16 @@ import { getExpenseType, getExpenseTypeForTab } from "../../../utils/expenseType
 import { getCategoryColor } from "../../../utils/categoryColor";
 import {
     getCategoryOrderField,
+    sortCategoriesByIds,
     sortCategoriesForTab,
 } from "../../../utils/category";
+import type { CreditCard } from "../../../types/creditCard";
 import ExpenseCategorySection from "./ExpenseCategorySection";
 import "./ExpenseDetailsWindow.css";
 import ExpenseForm from "./ExpenseForm";
 import CategoryForm from "./CategoryForm";
+import CreditCardForm from "./CreditCardForm";
+import CreditCardList from "./CreditCardList";
 
 interface ExpenseDetailsWindowProps {
     dateRange: ExpenseDateRange;
@@ -70,6 +74,7 @@ function toSaveExpenseRequest(expense: Expense) {
         amount: expense.amount,
         description: expense.description,
         expenseType: expense.expenseType,
+        creditCardId: expense.creditCardId,
         date: expense.date,
         dueDate: expense.dueDate,
         categoryId: expense.category.id,
@@ -103,6 +108,21 @@ function ExpenseDetailsWindow({
     const [expenseError, setExpenseError] = useState("");
     const [showExpenseForm, setShowExpenseForm] = useState(false);
     const [expenseToEdit, setExpenseToEdit] = useState<Expense | null>(null);
+
+    // Credit Card tab: the list of cards, or one card's expenses once a card
+    // is selected (selectedCreditCardId set).
+    const [creditCards, setCreditCards] = useState<CreditCard[]>([]);
+    const [loadingCreditCards, setLoadingCreditCards] = useState(true);
+    const [creditCardError, setCreditCardError] = useState("");
+    const [selectedCreditCardId, setSelectedCreditCardId] = useState<string | null>(null);
+    const [showCreditCardForm, setShowCreditCardForm] = useState(false);
+    const [creditCardToEdit, setCreditCardToEdit] = useState<CreditCard | null>(null);
+
+    const selectedCreditCard =
+        activeTab === "Credit Card"
+            ? creditCards.find((creditCard) => creditCard.id === selectedCreditCardId) ?? null
+            : null;
+    const isCreditCardList = activeTab === "Credit Card" && !selectedCreditCard;
     const [showCategoryForm, setShowCategoryForm] = useState(false);
 
     // Sections are keyed by category id, so appending keeps existing
@@ -145,39 +165,42 @@ function ExpenseDetailsWindow({
         })
     );
 
-    // Each tab has its own saved order; the list is sorted for the active one.
-    // Open category sections, tracked per tab so opening one on a tab
-    // doesn't open it on the others. Lives here because the same section
-    // components are reused when the tab changes.
+    // Open category sections, tracked per view (each tab, and each credit
+    // card) so opening one doesn't open it elsewhere. Lives here because the
+    // same section components are reused when the view changes.
+    const expandedViewKey = selectedCreditCard
+        ? `credit-card:${selectedCreditCard.id}`
+        : activeTab;
     const [expandedCategoryIds, setExpandedCategoryIds] = useState<
-        Record<ExpenseTab, ReadonlySet<string>>
-    >({
-        "Non-Fixed": new Set(),
-        Fixed: new Set(),
-        "Credit Card": new Set(),
-    });
+        Record<string, ReadonlySet<string>>
+    >({});
 
     const toggleCategoryExpanded = useCallback(
         (categoryId: string) => {
             setExpandedCategoryIds((previous) => {
-                const tabIds = new Set(previous[activeTab]);
+                const viewIds = new Set(previous[expandedViewKey]);
 
-                if (tabIds.has(categoryId)) {
-                    tabIds.delete(categoryId);
+                if (viewIds.has(categoryId)) {
+                    viewIds.delete(categoryId);
                 } else {
-                    tabIds.add(categoryId);
+                    viewIds.add(categoryId);
                 }
 
-                return { ...previous, [activeTab]: tabIds };
+                return { ...previous, [expandedViewKey]: viewIds };
             });
         },
-        [activeTab]
+        [expandedViewKey]
     );
 
-    const orderedCategories = useMemo(
-        () => sortCategoriesForTab(categories, activeTab),
-        [categories, activeTab]
-    );
+    // Each tab has its own saved order, and each credit card its own; the
+    // list is sorted for the current view.
+    const orderedCategories = useMemo(() => {
+        const tabOrder = sortCategoriesForTab(categories, activeTab);
+
+        return selectedCreditCard
+            ? sortCategoriesByIds(categories, selectedCreditCard.categoryPositions, tabOrder)
+            : tabOrder;
+    }, [categories, activeTab, selectedCreditCard]);
 
     const getCategoryName = useCallback(
         (id: string | number) =>
@@ -224,13 +247,19 @@ function ExpenseDetailsWindow({
             return;
         }
 
-        const previousCategories = categories;
-        const orderField = getCategoryOrderField(activeTab);
         const reorderedIds = arrayMove(
             orderedCategories.map((category) => category.id),
             orderedCategories.findIndex((category) => category.id === active.id),
             orderedCategories.findIndex((category) => category.id === over.id)
         );
+
+        if (selectedCreditCard) {
+            await saveCreditCardCategoryOrder(selectedCreditCard, reorderedIds);
+            return;
+        }
+
+        const previousCategories = categories;
+        const orderField = getCategoryOrderField(activeTab);
 
         // The list is sorted from these positions, so set them right away
         // for this tab only; the other tab's order is untouched.
@@ -294,8 +323,124 @@ function ExpenseDetailsWindow({
         }
     }
 
+    // A credit card keeps its own category order on the card.
+    async function saveCreditCardCategoryOrder(
+        creditCard: CreditCard,
+        categoryOrder: string[]
+    ) {
+        if (!session) {
+            return;
+        }
+
+        const previousCreditCards = creditCards;
+        const reorderedCreditCards = previousCreditCards.map((currentCreditCard) =>
+            currentCreditCard.id === creditCard.id
+                ? { ...currentCreditCard, categoryPositions: categoryOrder }
+                : currentCreditCard
+        );
+
+        setCreditCards(reorderedCreditCards);
+
+        try {
+            const response = await fetch(
+                "http://localhost:8080/api/creditCard/order",
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${session.access_token}`,
+                    },
+                    body: JSON.stringify({ id: creditCard.id, categoryOrder }),
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to save the credit card's category order.");
+            }
+        } catch (err) {
+            console.error(err);
+            // Only undo if nothing changed the cards since.
+            setCreditCards((currentCreditCards) =>
+                currentCreditCards === reorderedCreditCards
+                    ? previousCreditCards
+                    : currentCreditCards
+            );
+            window.alert("Could not save the new category order. Please try again.");
+        }
+    }
+
     const draggedCategory = categories.find(
         (category) => category.id === draggedCategoryId
+    );
+
+    // Create adds the card; edit replaces it with the saved version.
+    const handleCreditCardSaved = useCallback((savedCreditCard: CreditCard) => {
+        setCreditCards((previousCreditCards) =>
+            previousCreditCards.some((creditCard) => creditCard.id === savedCreditCard.id)
+                ? previousCreditCards.map((creditCard) =>
+                      creditCard.id === savedCreditCard.id ? savedCreditCard : creditCard
+                  )
+                : [...previousCreditCards, savedCreditCard]
+        );
+    }, []);
+
+    const handleDeleteCreditCard = useCallback(
+        async (creditCard: CreditCard) => {
+            if (!session) {
+                return;
+            }
+
+            // The backend deletes the card's expenses along with it, so say how
+            // many (counting every expense, not just the current date range).
+            const expenseCount = expenses.filter(
+                (expense) => expense.creditCardId === creditCard.id
+            ).length;
+
+            const confirmed = window.confirm(
+                expenseCount > 0
+                    ? `Deleting "${creditCard.bankName}" will also delete its ${expenseCount} ${
+                          expenseCount === 1 ? "expense" : "expenses"
+                      }. This can't be undone. Continue?`
+                    : `Are you sure you want to delete "${creditCard.bankName}"?`
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            try {
+                const response = await fetch(
+                    `http://localhost:8080/api/creditCard/${creditCard.id}`,
+                    {
+                        method: "DELETE",
+                        headers: {
+                            Authorization: `Bearer ${session.access_token}`,
+                        },
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to delete credit card.");
+                }
+
+                setCreditCards((previousCreditCards) =>
+                    previousCreditCards.filter(
+                        (currentCreditCard) => currentCreditCard.id !== creditCard.id
+                    )
+                );
+                setExpenses((previousExpenses) =>
+                    previousExpenses.filter(
+                        (expense) => expense.creditCardId !== creditCard.id
+                    )
+                );
+            } catch (err) {
+                console.error(err);
+                window.alert(
+                    `Could not delete "${creditCard.bankName}". Please try again.`
+                );
+            }
+        },
+        [session, expenses]
     );
 
     const handleDeleteCategory = useCallback(
@@ -406,6 +551,58 @@ function ExpenseDetailsWindow({
         }
 
         void fetchCategories();
+
+        return () => controller.abort();
+    }, [session]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        async function fetchCreditCards() {
+            if (!session) {
+                setCreditCards([]);
+                setLoadingCreditCards(false);
+                return;
+            }
+
+            setLoadingCreditCards(true);
+            setCreditCardError("");
+
+            try {
+                const response = await fetch(
+                    "http://localhost:8080/api/creditCard",
+                    {
+                        method: "GET",
+                        headers: {
+                            Authorization: `Bearer ${session.access_token}`,
+                        },
+                        signal: controller.signal,
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch credit cards.");
+                }
+
+                const data: CreditCard[] = await response.json();
+                setCreditCards(data);
+            } catch (error) {
+                if (
+                    error instanceof Error &&
+                    error.name === "AbortError"
+                ) {
+                    return;
+                }
+
+                setCreditCardError("Could not load credit cards.");
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoadingCreditCards(false);
+                }
+            }
+        }
+
+        void fetchCreditCards();
 
         return () => controller.abort();
     }, [session]);
@@ -610,6 +807,10 @@ function ExpenseDetailsWindow({
                 return false;
             }
 
+            if (selectedCreditCard && expense.creditCardId !== selectedCreditCard.id) {
+                return false;
+            }
+
             if (!dateBounds) {
                 return true;
             }
@@ -627,7 +828,7 @@ function ExpenseDetailsWindow({
                 expenseDate <= dateBounds.endDate
             );
         });
-    }, [expenses, activeTab, dateBounds, dateRangeError]);
+    }, [expenses, activeTab, selectedCreditCard, dateBounds, dateRangeError]);
 
     // Sum in cents to avoid floating point drift.
     const tabTotal = useMemo(
@@ -695,7 +896,11 @@ function ExpenseDetailsWindow({
                                 </p>
 
                                 <p className="expense-details-summary-title">
-                                    Total {activeTab.toLowerCase()} expenses
+                                    Total{" "}
+                                    {selectedCreditCard
+                                        ? selectedCreditCard.bankName
+                                        : activeTab.toLowerCase()}{" "}
+                                    expenses
                                 </p>
 
                                 <p className="expense-details-amount">
@@ -768,28 +973,99 @@ function ExpenseDetailsWindow({
                     </div>
 
                     <header className="expense-tab-content-header">
-                        <div>
-                            <h3>{activeTab} expenses</h3>
+                        <div className="expense-tab-content-title">
+                            {selectedCreditCard && (
+                                <button
+                                    type="button"
+                                    className="expense-back-button"
+                                    aria-label="Back to credit cards"
+                                    onClick={() => setSelectedCreditCardId(null)}
+                                >
+                                    ←
+                                </button>
+                            )}
+
+                            <h3>
+                                {isCreditCardList
+                                    ? "Credit cards"
+                                    : selectedCreditCard
+                                        ? `${selectedCreditCard.bankName} expenses`
+                                        : `${activeTab} expenses`}
+                            </h3>
                         </div>
 
                         <div className="expense-tab-actions">
-                            <button
-                                type="button"
-                                className="expense-action-button"
-                                aria-label={`Add ${activeTab.toLowerCase()} expense`}
-                                onClick={() => setShowExpenseForm(true)}
-                            >
-                                Add Expense
-                            </button>
+                            {isCreditCardList ? (
+                                <button
+                                    type="button"
+                                    className="expense-action-button"
+                                    onClick={() => setShowCreditCardForm(true)}
+                                >
+                                    Add Credit Card
+                                </button>
+                            ) : (
+                                <>
+                                    <button
+                                        type="button"
+                                        className="expense-action-button"
+                                        aria-label={`Add ${
+                                            selectedCreditCard
+                                                ? selectedCreditCard.bankName
+                                                : activeTab.toLowerCase()
+                                        } expense`}
+                                        onClick={() => setShowExpenseForm(true)}
+                                    >
+                                        Add Expense
+                                    </button>
 
-                            <button
-                                type="button"
-                                className="expense-action-button secondary"
-                                onClick={() => setShowCategoryForm(true)}
-                            >
-                                Add Category
-                            </button>
+                                    <button
+                                        type="button"
+                                        className="expense-action-button secondary"
+                                        onClick={() => setShowCategoryForm(true)}
+                                    >
+                                        Add Category
+                                    </button>
+                                </>
+                            )}
                         </div>
+
+                        {showCreditCardForm && (
+                            <div
+                                className="form-backdrop"
+                                onMouseDown={(event) => {
+                                    if (event.target === event.currentTarget) {
+                                        setShowCreditCardForm(false);
+                                    }
+                                }}
+                            >
+                                <div onMouseDown={(event) => event.stopPropagation()}>
+                                    <CreditCardForm
+                                        onClose={() => setShowCreditCardForm(false)}
+                                        onCreditCardSaved={handleCreditCardSaved}
+                                    />
+                                </div>
+                            </div>
+                        )}
+
+                        {creditCardToEdit && (
+                            <div
+                                className="form-backdrop"
+                                onMouseDown={(event) => {
+                                    if (event.target === event.currentTarget) {
+                                        setCreditCardToEdit(null);
+                                    }
+                                }}
+                            >
+                                <div onMouseDown={(event) => event.stopPropagation()}>
+                                    <CreditCardForm
+                                        key={creditCardToEdit.id}
+                                        creditCard={creditCardToEdit}
+                                        onClose={() => setCreditCardToEdit(null)}
+                                        onCreditCardSaved={handleCreditCardSaved}
+                                    />
+                                </div>
+                            </div>
+                        )}
 
                         {showCategoryForm && (
                             <div
@@ -847,6 +1123,8 @@ function ExpenseDetailsWindow({
                                         loadingCategories={loadingCategories}
                                         categoryError={categoryError}
                                         onCategoryCreated={handleCategoryCreated}
+                                        creditCardId={selectedCreditCard?.id ?? null}
+                                        defaultDueDate={selectedCreditCard?.dueDate ?? ""}
                                         onClose={() => setShowExpenseForm(false)}
                                         onExpenseCreated={refreshExpenses}
                                     />
@@ -880,7 +1158,16 @@ function ExpenseDetailsWindow({
                         )}
                     </header>
 
-                    {loadingCategories || loadingExpenses ? (
+                    {isCreditCardList ? (
+                        <CreditCardList
+                            creditCards={creditCards}
+                            loading={loadingCreditCards}
+                            error={creditCardError}
+                            onSelect={(creditCard) => setSelectedCreditCardId(creditCard.id)}
+                            onEdit={setCreditCardToEdit}
+                            onDelete={handleDeleteCreditCard}
+                        />
+                    ) : loadingCategories || loadingExpenses ? (
                         <p className="expense-details-message">
                             Loading expenses and categories...
                         </p>
@@ -926,7 +1213,7 @@ function ExpenseDetailsWindow({
                                                 onEdit={setExpenseToEdit}
                                                 onEditCategory={setCategoryToEdit}
                                                 onDeleteCategory={handleDeleteCategory}
-                                                isExpanded={expandedCategoryIds[activeTab].has(category.id)}
+                                                isExpanded={expandedCategoryIds[expandedViewKey]?.has(category.id) ?? false}
                                                 onToggleExpanded={toggleCategoryExpanded}
                                             />
                                         );

@@ -48,3 +48,22 @@ export function sortCategoriesForTab(
         return a.name.localeCompare(b.name);
     });
 }
+
+/**
+ * Categories in a saved id order (a credit card's own order). Categories not
+ * in the list, such as ones created after the last reorder, follow in
+ * `fallback` order; ids of deleted categories are ignored.
+ */
+export function sortCategoriesByIds(
+    categories: Category[],
+    orderedIds: string[] | null,
+    fallback: Category[]
+): Category[] {
+    const byId = new Map(categories.map((category) => [category.id, category]));
+    const ordered = (orderedIds ?? [])
+        .map((id) => byId.get(id))
+        .filter((category): category is Category => category !== undefined);
+    const placed = new Set(ordered.map((category) => category.id));
+
+    return [...ordered, ...fallback.filter((category) => !placed.has(category.id))];
+}

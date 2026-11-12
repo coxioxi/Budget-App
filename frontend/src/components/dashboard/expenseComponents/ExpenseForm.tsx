@@ -29,6 +29,10 @@ interface ExpenseFormProps {
     loadingCategories: boolean;
     categoryError: string;
     onCategoryCreated?: (category: Category) => void;
+    // The card a new credit card expense is added to (the selected card).
+    creditCardId?: string | null;
+    // Pre-fills a new expense's due date (the selected card's due date).
+    defaultDueDate?: string;
 }
 
 function ExpenseForm({
@@ -41,6 +45,8 @@ function ExpenseForm({
     loadingCategories,
     categoryError,
     onCategoryCreated,
+    creditCardId: newExpenseCreditCardId = null,
+    defaultDueDate = "",
 }: ExpenseFormProps) {
     const { session } = UserAuth();
 
@@ -50,7 +56,8 @@ function ExpenseForm({
     const expenseType = expenseToEdit
         ? getExpenseType(expenseToEdit)
         : getExpenseTypeForTab(activeTab);
-    const showDate = expenseType === "NON_FIXED";
+    // Credit card expenses have a purchase date so the date range filters them.
+    const showDate = expenseType === "NON_FIXED" || expenseType === "CREDIT_CARD";
     const showDueDate = expenseType === "FIXED" || expenseType === "CREDIT_CARD";
     // Frequency only applies to fixed expenses.
     const showFrequency = expenseType === "FIXED";
@@ -65,7 +72,9 @@ function ExpenseForm({
         expenseToEdit?.category?.id ?? ""
     );
     const [date, setDate] = useState(expenseToEdit?.date ?? "");
-    const [dueDate, setDueDate] = useState(expenseToEdit?.dueDate ?? "");
+    const [dueDate, setDueDate] = useState(
+        expenseToEdit ? expenseToEdit.dueDate ?? "" : defaultDueDate
+    );
     const [frequency, setFrequency] = useState<ExpenseFrequency | "">(
         expenseToEdit?.frequency ?? ""
     );
@@ -124,22 +133,24 @@ function ExpenseForm({
             description: description.trim(),
             amount: parsedAmount,
             category_id: selectedCategoryId,
-            // Only non-fixed expenses have a date field. A fixed expense's date
-            // is its paid date, so it shows up in the date range it was paid
-            // in; credit card expenses keep whatever date is stored.
-            date: showDate
-                ? date || null
-                : expenseType === "FIXED"
-                    ? keptPaidDate
-                    : expenseToEdit?.date ?? null,
+            // A fixed expense has no date field: its date is its paid date, so
+            // it shows up in the date range it was paid in.
+            date: showDate ? date || null : keptPaidDate,
             dueDate: showDueDate ? dueDate || null : null,
             expenseType,
             // Non-fixed expenses are paid on their expense date.
-            paidDate: showDate ? date || null : keptPaidDate,
+            paidDate: expenseType === "NON_FIXED" ? date || null : keptPaidDate,
             // Other types keep whatever the backend already has (normally null).
             frequency: showFrequency
                 ? frequency || null
                 : expenseToEdit?.frequency ?? null,
+            // Credit card expenses stay on their card; other types have none.
+            creditCardId:
+                expenseType === "CREDIT_CARD"
+                    ? expenseToEdit
+                        ? expenseToEdit.creditCardId
+                        : newExpenseCreditCardId
+                    : null,
         };
 
         setIsSubmitting(true);
@@ -160,6 +171,7 @@ function ExpenseForm({
                         categoryId: expense.category_id,
                         date: expense.date,
                         expenseType: expense.expenseType,
+                        creditCardId: expense.creditCardId,
                         paidDate: expense.paidDate,
                         dueDate: expense.dueDate,
                         frequency: expense.frequency,

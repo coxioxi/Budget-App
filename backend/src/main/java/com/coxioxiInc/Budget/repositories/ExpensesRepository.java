@@ -41,4 +41,6 @@ public interface ExpensesRepository extends JpaRepository<Expense, UUID> {
             @Param("endDate") LocalDate endDate,
             @Param("userId") UUID userId
     );
+
+    void deleteByUserIdAndCreditCardId(UUID userId, UUID creditCardId);
 }

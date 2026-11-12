@@ -6,7 +6,6 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @Entity
@@ -37,7 +36,7 @@ public class CreditCard {
         return bankName;
     }
 
-    public BigDecimal getLimit() {
+    public BigDecimal getCreditLimit() {
         return creditLimit;
     }
 

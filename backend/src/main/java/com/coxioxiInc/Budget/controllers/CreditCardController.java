@@ -49,7 +49,7 @@ public class CreditCardController {
     }
 
     @GetMapping("/{creditCardId}")
-    public CreditCard getCreditCard(@RequestParam UUID creditCardId, Authentication authentication) {
+    public CreditCard getCreditCard(@PathVariable UUID creditCardId, Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
 
         return service.getCreditCard(userId, creditCardId);

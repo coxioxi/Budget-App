@@ -1,0 +1,43 @@
+/* Layout and menu come from ExpenseItem.css; this only makes the card's
+   name and due date one clickable area. */
+.credit-card-item {
+    padding: 0 12px 0 0;
+}
+
+.credit-card-item-select {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 14px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+.credit-card-item-select:hover {
+    background: #f9fafb;
+}
+
+.credit-card-item-select:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: -2px;
+}
+
+.credit-card-item-name {
+    font-weight: 600;
+    color: #222;
+    overflow-wrap: anywhere;
+}
+
+.credit-card-item-chevron {
+    margin-left: auto;
+    color: #9ca3af;
+    font-size: 1.25rem;
+    line-height: 1;
+}

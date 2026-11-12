@@ -27,6 +27,8 @@ export type Expense = {
     description: string;
     // Null only for rows saved before the type existed.
     expenseType: ExpenseType | null;
+    // The card a credit card expense belongs to; null for other types.
+    creditCardId: string | null;
     // "YYYY-MM-DD" when paid, null when unpaid.
     paidDate: string | null;
     // Only used by fixed expenses; null otherwise.
@@ -43,6 +45,7 @@ export type CreateExpenseRequest = {
     date: string | null;
     dueDate: string | null;
     expenseType: ExpenseType;
+    creditCardId: string | null;
     // "YYYY-MM-DD" when paid, null when unpaid.
     paidDate: string | null;
     frequency: ExpenseFrequency | null;

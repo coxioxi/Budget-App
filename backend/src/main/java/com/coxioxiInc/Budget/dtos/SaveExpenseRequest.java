@@ -14,6 +14,7 @@ import java.util.UUID;
 public class SaveExpenseRequest {
     private UUID userid;
     private UUID categoryId;
+    private UUID creditCardId;
     private LocalDate date;
     private LocalDate dueDate;
     private LocalDate paidDate;
@@ -58,6 +59,14 @@ public class SaveExpenseRequest {
 
     public void setFrequency(ExpenseFrequency frequency) {
         this.frequency = frequency;
+    }
+
+    public void setCreditCardId(UUID creditCardId) {
+        this.creditCardId = creditCardId;
+    }
+
+    public UUID getCreditCardId() {
+        return creditCardId;
     }
 
     public ExpenseFrequency getFrequency() {

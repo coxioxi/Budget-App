@@ -6,6 +6,7 @@ import com.coxioxiInc.Budget.model.Category;
 import com.coxioxiInc.Budget.model.CreditCard;
 import com.coxioxiInc.Budget.repositories.CategoryRepository;
 import com.coxioxiInc.Budget.repositories.CreditCardRepository;
+import com.coxioxiInc.Budget.repositories.ExpensesRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,9 @@ public class CreditCardService {
 
     @Autowired
     CategoryRepository categoryRepository;
+
+    @Autowired
+    ExpensesRepository expensesRepository;
 
     public CreditCard createCreditCard (UUID userId, SaveCreditCardRequest request){
         CreditCard creditCard = new CreditCard();
@@ -94,5 +98,6 @@ public class CreditCardService {
     @Transactional
     public void deleteCreditCard(UUID userId, UUID creditCardId) {
         creditCardRepository.deleteByIdAndUserId(creditCardId, userId);
+        expensesRepository.deleteByUserIdAndCreditCardId(userId, creditCardId);
     }
 }

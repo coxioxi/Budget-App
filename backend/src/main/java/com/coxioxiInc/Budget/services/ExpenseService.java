@@ -1,16 +1,18 @@
 package com.coxioxiInc.Budget.services;
 
-
 import com.coxioxiInc.Budget.dtos.SaveExpenseRequest;
 import com.coxioxiInc.Budget.enums.ExpenseFrequency;
 import com.coxioxiInc.Budget.enums.ExpenseType;
 import com.coxioxiInc.Budget.model.Category;
 import com.coxioxiInc.Budget.model.Expense;
 import com.coxioxiInc.Budget.repositories.CategoryRepository;
+import com.coxioxiInc.Budget.repositories.CreditCardRepository;
 import com.coxioxiInc.Budget.repositories.ExpensesRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -23,10 +25,13 @@ import java.util.UUID;
 public class ExpenseService {
 
     @Autowired
-    private ExpensesRepository repository;
+    private ExpensesRepository expensesRepository;
 
     @Autowired
     private CategoryRepository categoryRepository;
+
+    @Autowired
+    private CreditCardRepository creditCardRepository;
 
     public Expense createExpense(UUID userId, SaveExpenseRequest request) {
         Expense expense = new Expense();
@@ -35,6 +40,7 @@ public class ExpenseService {
                 .orElseThrow(() -> new RuntimeException("Category not found"));
 
         expense.setUserId(userId);
+        expense.setCreditCardId(validateCreditCardId(request, userId));
         expense.setCategory(category);
         expense.setAmount(request.getAmount());
         expense.setDate(request.getDate());
@@ -45,11 +51,11 @@ public class ExpenseService {
         expense.setFrequency(request.getFrequency());
         expense.setRecurrenceStartDate(isRecurringFixed(expense) ? expense.getDueDate() : null);
 
-        return repository.save(expense);
+        return expensesRepository.save(expense);
     }
 
     public Expense updateExpense(UUID expenseId, UUID userId, SaveExpenseRequest request, LocalDate today) {
-        Expense expense = repository.findByIdAndUserId(expenseId, userId).orElseThrow(() -> new RuntimeException("Expense not found"));
+        Expense expense = expensesRepository.findByIdAndUserId(expenseId, userId).orElseThrow(() -> new RuntimeException("Expense not found"));
 
         // Editing the due date or frequency starts a new schedule; any other
         // edit (amount, paid checkbox, ...) keeps the existing one.
@@ -61,6 +67,7 @@ public class ExpenseService {
                 .orElseThrow(() -> new RuntimeException("Category not found"));
 
         expense.setUserId(userId);
+        expense.setCreditCardId(validateCreditCardId(request, userId));
         expense.setCategory(category);
         expense.setAmount(request.getAmount());
         expense.setDate(request.getDate());
@@ -79,7 +86,26 @@ public class ExpenseService {
         // The edit itself can end the current period (e.g. a due date moved into the past on a paid expense).
         rollOverIfPeriodEnded(expense, today);
 
-        return repository.save(expense);
+        return expensesRepository.save(expense);
+    }
+
+    /**
+     * Checks if a credit card is valid and belongs to this user
+     *
+     * @param request Create or update request
+     * @param userId The signed-in user, who must own the card.
+     * @throws ResponseStatusException so that the front end knows why the request was rejected
+     * @return The validated credit card id retrieved from the request
+     */
+    private UUID validateCreditCardId(SaveExpenseRequest request, UUID userId) {
+        if(request.getExpenseType() != ExpenseType.CREDIT_CARD || request.getCreditCardId() == null)
+            return null;
+
+        if (creditCardRepository.findByIdAndUserId(request.getCreditCardId(), userId).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Credit card not found");
+        }
+
+        return request.getCreditCardId();
     }
 
     /**
@@ -89,7 +115,7 @@ public class ExpenseService {
      */
     @Transactional
     public List<Expense> getAllExpenses(UUID userId, LocalDate today) {
-        List<Expense> expenses = repository.findAllByUserId(userId);
+        List<Expense> expenses = expensesRepository.findAllByUserId(userId);
         List<Expense> rolledOver = new ArrayList<>();
 
         for (Expense expense : expenses) {
@@ -99,22 +125,22 @@ public class ExpenseService {
         }
 
         if (!rolledOver.isEmpty()) {
-            repository.saveAll(rolledOver);
+            expensesRepository.saveAll(rolledOver);
         }
 
         return expenses;
     }
 
     public List<Expense> getExpenseByCategory(UUID userId, UUID categoryId) {
-        return repository.findByCategoryId(categoryId, userId);
+        return expensesRepository.findByCategoryId(categoryId, userId);
     }
 
     public BigDecimal getTotalExpenseAmount(UUID userId) {
-        return repository.sumTotalExpenseAmounts(userId);
+        return expensesRepository.sumTotalExpenseAmounts(userId);
     }
 
     public BigDecimal getExpenseInTimeWindow(LocalDate startDate, LocalDate endDate, UUID userId) {
-        return repository.sumAmountsByDateRangeAndUserId(startDate, endDate, userId);
+        return expensesRepository.sumAmountsByDateRangeAndUserId(startDate, endDate, userId);
     }
 
     private static boolean isRecurringFixed(Expense expense) {
@@ -173,6 +199,6 @@ public class ExpenseService {
 
     @Transactional
     public void deleteExpense(UUID expenseId, UUID userId) {
-        repository.deleteByIdAndUserId(expenseId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
+        expensesRepository.deleteByIdAndUserId(expenseId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
     }
 }

@@ -56,3 +56,21 @@ export function getDateBounds(dateRange: ExpenseDateRange) {
         endDate: formatDate(today),
     };
 }
+
+/**
+ * Formats a "YYYY-MM-DD" date for display, like "Nov 5, 2026". Parsed as a
+ * local date so it can't shift by a day; unparseable input is returned as is.
+ */
+export function formatDisplayDate(date: string): string {
+    const parsedDate = new Date(`${date.slice(0, 10)}T00:00:00`);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+        return date;
+    }
+
+    return parsedDate.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+    });
+}

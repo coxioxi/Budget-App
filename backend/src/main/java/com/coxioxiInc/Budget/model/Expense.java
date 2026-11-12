@@ -19,6 +19,8 @@ public class Expense {
     @Column(name = "userId", nullable = false)
     private UUID userId;
 
+    private UUID creditCardId;
+
     @ManyToOne
     @JoinColumn(name = "categoryId", nullable = false)
     private Category category;
@@ -77,12 +79,20 @@ public class Expense {
         return frequency;
     }
 
-    public void setFrequency(ExpenseFrequency frequency) {
-        this.frequency = frequency;
-    }
-
     public LocalDate getRecurrenceStartDate() {
         return recurrenceStartDate;
+    }
+
+    public UUID getCreditCardId() {
+        return creditCardId;
+    }
+
+    public void setCreditCardId(UUID creditCardId) {
+        this.creditCardId = creditCardId;
+    }
+
+    public void setFrequency(ExpenseFrequency frequency) {
+        this.frequency = frequency;
     }
 
     public void setRecurrenceStartDate(LocalDate recurrenceStartDate) {
