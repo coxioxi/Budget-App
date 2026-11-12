@@ -3,6 +3,7 @@ import { useActionMenu } from "../../../hooks/useActionMenu";
 import "./ExpenseItem.css";
 import type { Expense, ExpenseTab } from "../../../types/expense";
 import { isOverdue } from "../../../utils/recurringExpense";
+import { getExpenseType } from "../../../utils/expenseType";
 
 interface ExpenseItemProps {
     expense: Expense;
@@ -43,7 +44,7 @@ function ExpenseItem({
 }: ExpenseItemProps) {
     const { isMenuOpen, menuRef, toggleMenu, closeMenu } = useActionMenu();
 
-    const showDueDate = expense.isFixed || expense.isCredit;
+    const showDueDate = getExpenseType(expense) !== "NON_FIXED";
     const showPaidCheckbox = activeTab === "Fixed";
     // Paid status comes straight from paidDate; null (or missing) is unpaid.
     const hasBeenPaid = expense.paidDate != null;

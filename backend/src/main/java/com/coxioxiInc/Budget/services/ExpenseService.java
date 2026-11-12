@@ -3,6 +3,7 @@ package com.coxioxiInc.Budget.services;
 
 import com.coxioxiInc.Budget.dtos.SaveExpenseRequest;
 import com.coxioxiInc.Budget.enums.ExpenseFrequency;
+import com.coxioxiInc.Budget.enums.ExpenseType;
 import com.coxioxiInc.Budget.model.Category;
 import com.coxioxiInc.Budget.model.Expense;
 import com.coxioxiInc.Budget.repositories.CategoryRepository;
@@ -36,12 +37,11 @@ public class ExpenseService {
         expense.setUserId(userId);
         expense.setCategory(category);
         expense.setAmount(request.getAmount());
-        expense.setIsCredit(request.isCredit());
         expense.setDate(request.getDate());
         expense.setDueDate(request.getDueDate());
         expense.setPaidDate(request.getPaidDate());
         expense.setDescription(request.getDescription());
-        expense.setIsFixed(request.isFixed());
+        expense.setExpenseType(request.getExpenseType());
         expense.setFrequency(request.getFrequency());
         expense.setRecurrenceStartDate(isRecurringFixed(expense) ? expense.getDueDate() : null);
 
@@ -63,12 +63,11 @@ public class ExpenseService {
         expense.setUserId(userId);
         expense.setCategory(category);
         expense.setAmount(request.getAmount());
-        expense.setIsCredit(request.isCredit());
         expense.setDate(request.getDate());
         expense.setDueDate(request.getDueDate());
         expense.setPaidDate(request.getPaidDate());
         expense.setDescription(request.getDescription());
-        expense.setIsFixed(request.isFixed());
+        expense.setExpenseType(request.getExpenseType());
         expense.setFrequency(request.getFrequency());
 
         if (!isRecurringFixed(expense)) {
@@ -77,8 +76,7 @@ public class ExpenseService {
             expense.setRecurrenceStartDate(expense.getDueDate());
         }
 
-        // The edit itself can end the current period (e.g. a due date moved
-        // into the past on a paid expense).
+        // The edit itself can end the current period (e.g. a due date moved into the past on a paid expense).
         rollOverIfPeriodEnded(expense, today);
 
         return repository.save(expense);
@@ -120,14 +118,12 @@ public class ExpenseService {
     }
 
     private static boolean isRecurringFixed(Expense expense) {
-        return expense.getIsFixed()
-                && !expense.getIsCredit()
-                && expense.getFrequency() != null;
+        return expense.getExpenseType() == ExpenseType.FIXED && expense.getFrequency() != null;
     }
 
     /**
      * Moves a paid recurring expense to its next period once the current one
-     * has ended: the due date advances along its schedule and it becomes
+     * has ended: the due date advances along its schedule, and it becomes
      * unpaid. Returns whether anything changed.
      *
      * The period ends once today is past both the due date and the paid date:

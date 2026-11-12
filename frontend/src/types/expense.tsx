@@ -1,4 +1,10 @@
 import type { Category } from "./category";
+// Matches the backend's ExpenseType enum.
+export type ExpenseType =
+    | "NON_FIXED"
+    | "FIXED"
+    | "CREDIT_CARD";
+
 // Matches the backend's ExpenseFrequency enum.
 export type ExpenseFrequency =
     | "WEEKLY"
@@ -19,8 +25,8 @@ export type Expense = {
     date: string | null;
     dueDate: string | null;
     description: string;
-    isFixed: boolean;
-    isCredit: boolean;
+    // Null only for rows saved before the type existed.
+    expenseType: ExpenseType | null;
     // "YYYY-MM-DD" when paid, null when unpaid.
     paidDate: string | null;
     // Only used by fixed expenses; null otherwise.
@@ -36,10 +42,9 @@ export type CreateExpenseRequest = {
     category_id: string;
     date: string | null;
     dueDate: string | null;
-    isCredit: boolean;
+    expenseType: ExpenseType;
     // "YYYY-MM-DD" when paid, null when unpaid.
     paidDate: string | null;
-    isFixed: boolean;
     frequency: ExpenseFrequency | null;
 };
 

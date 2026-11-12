@@ -1,7 +1,8 @@
 package com.coxioxiInc.Budget.dtos;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class SaveCreditCardRequest {
@@ -10,6 +11,10 @@ public class SaveCreditCardRequest {
     private String bankName;
     private BigDecimal creditLimit;
     private LocalDate dueDate;
+
+    public UUID getId() {
+        return id;
+    }
 
     public UUID getUserId() {
         return userId;
@@ -41,9 +46,5 @@ public class SaveCreditCardRequest {
 
     public void setDueDate(LocalDate dueDate) {
         this.dueDate = dueDate;
-    }
-
-    public UUID getId() {
-        return id;
     }
 }

@@ -23,6 +23,7 @@ import type { Category } from "../../../types/category";
 import type {Expense, ExpenseDateRange, ExpenseTab } from "../../../types/expense";
 import { getDateBounds } from "../../../utils/expenseDateRange";
 import { getTodayDate } from "../../../utils/recurringExpense";
+import { getExpenseType, getExpenseTypeForTab } from "../../../utils/expenseType";
 import { getCategoryColor } from "../../../utils/categoryColor";
 import {
     getCategoryOrderField,
@@ -68,8 +69,7 @@ function toSaveExpenseRequest(expense: Expense) {
     return {
         amount: expense.amount,
         description: expense.description,
-        isFixed: expense.isFixed,
-        isCredit: expense.isCredit,
+        expenseType: expense.expenseType,
         date: expense.date,
         dueDate: expense.dueDate,
         categoryId: expense.category.id,
@@ -78,21 +78,9 @@ function toSaveExpenseRequest(expense: Expense) {
     };
 }
 
-// Credit card expenses belong only to the Credit Card tab, never to Fixed/Non-Fixed.
+// Each expense has exactly one type, so it shows on exactly one tab.
 function belongsToTab(expense: Expense, tab: ExpenseTab): boolean {
-    switch (tab) {
-        case "Non-Fixed":
-            return !expense.isFixed && !expense.isCredit;
-
-        case "Fixed":
-            return expense.isFixed && !expense.isCredit;
-
-        case "Credit Card":
-            return expense.isCredit;
-
-        default:
-            return true;
-    }
+    return getExpenseType(expense) === getExpenseTypeForTab(tab);
 }
 
 function ExpenseDetailsWindow({
@@ -495,7 +483,16 @@ function ExpenseDetailsWindow({
                             Authorization: `Bearer ${session.access_token}`,
                         },
                         body: JSON.stringify(
-                            toSaveExpenseRequest({ ...expense, paidDate })
+                            toSaveExpenseRequest({
+                                ...expense,
+                                paidDate,
+                                // A fixed expense's date is its paid date, so it
+                                // shows up in the date range it was paid in.
+                                date:
+                                    getExpenseType(expense) === "FIXED"
+                                        ? paidDate
+                                        : expense.date,
+                            })
                         ),
                     }
                 );

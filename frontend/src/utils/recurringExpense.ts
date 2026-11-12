@@ -1,5 +1,6 @@
 import type { Expense } from "../types/expense";
 import { formatDate } from "./expenseDateRange";
+import { getExpenseType } from "./expenseType";
 
 /*
  * Fixed expense date rules. Dates are local calendar dates as "YYYY-MM-DD"
@@ -18,8 +19,7 @@ export function getTodayDate(): string {
 /** Unpaid fixed expense whose due date is before today (not on it). */
 export function isOverdue(expense: Expense, today = getTodayDate()): boolean {
     return (
-        expense.isFixed &&
-        !expense.isCredit &&
+        getExpenseType(expense) === "FIXED" &&
         expense.paidDate == null &&
         expense.dueDate != null &&
         today > expense.dueDate.slice(0, 10)

@@ -2,6 +2,7 @@ package com.coxioxiInc.Budget.model;
 
 import com.coxioxiInc.Budget.enums.ExpenseFrequency;
 import com.coxioxiInc.Budget.enums.ExpenseFrequencyConverter;
+import com.coxioxiInc.Budget.enums.ExpenseType;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -28,11 +29,8 @@ public class Expense {
 
     private BigDecimal amount;
 
-    @Column(name = "isFixed")
-    private boolean isFixed;
-
-    @Column(name = "isCredit")
-    private boolean isCredit;
+    @Enumerated(EnumType.STRING)
+    private ExpenseType expenseType;
 
     private String description;
 
@@ -65,18 +63,11 @@ public class Expense {
         return amount;
     }
 
-
-    public boolean getIsFixed() {
-        return isFixed;
-    }
-
-    public boolean getIsCredit() {
-        return isCredit;
-    }
-
     public String getDescription() {
         return description;
     }
+
+    public ExpenseType getExpenseType(){return expenseType;}
 
     public LocalDate getPaidDate() {
         return paidDate;
@@ -118,13 +109,7 @@ public class Expense {
         this.amount = amount;
     }
 
-    public void setIsFixed(boolean isFixed) {
-        this.isFixed = isFixed;
-    }
-
-    public void setIsCredit(boolean isCredit) {
-        this.isCredit = isCredit;
-    }
+    public void setExpenseType(ExpenseType expenseType){this.expenseType = expenseType;}
 
     public void setDescription(String description) {
         this.description = description;

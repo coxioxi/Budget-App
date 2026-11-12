@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Entity
@@ -21,6 +23,7 @@ public class CreditCard {
     private BigDecimal creditLimit;
     private LocalDate dueDate;
     private LocalDate paidDate;
+    private List<UUID> categoryPositions;
 
     public UUID getId() {
         return id;
@@ -46,6 +49,14 @@ public class CreditCard {
         return paidDate;
     }
 
+    public List<UUID> getCategoryPositions() {
+        return categoryPositions;
+    }
+
+    public void setCategoryPositions(List<UUID> categoryPositions) {
+        this.categoryPositions = categoryPositions;
+    }
+
     public void setBankName(String bankName) {
         this.bankName = bankName;
     }
@@ -60,5 +71,9 @@ public class CreditCard {
 
     public void setPaidDate(LocalDate paidDate) {
         this.paidDate = paidDate;
+    }
+
+    public void setUserId(UUID userId) {
+        this.userId = userId;
     }
 }

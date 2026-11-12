@@ -3,6 +3,7 @@ package com.coxioxiInc.Budget;
 import com.coxioxiInc.Budget.dtos.SaveExpenseRequest;
 import com.coxioxiInc.Budget.enums.ExpenseFrequency;
 import com.coxioxiInc.Budget.enums.ExpenseFrequencyConverter;
+import com.coxioxiInc.Budget.enums.ExpenseType;
 import com.coxioxiInc.Budget.model.Category;
 import com.coxioxiInc.Budget.model.Expense;
 import com.coxioxiInc.Budget.repositories.CategoryRepository;
@@ -53,8 +54,7 @@ class ExpenseRecurrenceTests {
 
     private static Expense fixed(ExpenseFrequency frequency, String dueDate, String paidDate) {
         Expense expense = new Expense();
-        expense.setIsFixed(true);
-        expense.setIsCredit(false);
+        expense.setExpenseType(ExpenseType.FIXED);
         expense.setFrequency(frequency);
         expense.setDueDate(LocalDate.parse(dueDate));
         expense.setPaidDate(paidDate == null ? null : LocalDate.parse(paidDate));
@@ -95,14 +95,17 @@ class ExpenseRecurrenceTests {
     }
 
     @Test
-    void unpaidCreditCardAndFrequencylessExpensesAreNeverRolledOver() {
+    void onlyPaidFixedExpensesWithAFrequencyAreRolledOver() {
         assertEquals(LocalDate.parse("2026-10-05"),
                 load(fixed(ExpenseFrequency.MONTHLY, "2026-10-05", null), "2026-12-01").getDueDate());
         assertNotNull(load(fixed(null, "2026-10-05", "2026-10-01"), "2026-12-01").getPaidDate());
 
-        Expense credit = fixed(ExpenseFrequency.MONTHLY, "2026-10-05", "2026-10-01");
-        credit.setIsCredit(true);
-        assertNotNull(load(credit, "2026-12-01").getPaidDate());
+        // Same dates and frequency, but not a fixed expense.
+        for (ExpenseType type : new ExpenseType[] {ExpenseType.CREDIT_CARD, ExpenseType.NON_FIXED, null}) {
+            Expense other = fixed(ExpenseFrequency.MONTHLY, "2026-10-05", "2026-10-01");
+            other.setExpenseType(type);
+            assertNotNull(load(other, "2026-12-01").getPaidDate(), "type " + type);
+        }
 
         verify(repository, never()).saveAll(anyList());
     }
@@ -147,7 +150,7 @@ class ExpenseRecurrenceTests {
     void creatingARecurringFixedExpenseStartsItsScheduleAtTheDueDate() {
         SaveExpenseRequest request = new SaveExpenseRequest();
         request.setCategoryId(UUID.randomUUID());
-        request.setFixed(true);
+        request.setExpenseType(ExpenseType.FIXED);
         request.setFrequency(ExpenseFrequency.MONTHLY);
         request.setDueDate(LocalDate.parse("2026-01-31"));
 
@@ -162,7 +165,7 @@ class ExpenseRecurrenceTests {
 
         SaveExpenseRequest request = new SaveExpenseRequest();
         request.setCategoryId(UUID.randomUUID());
-        request.setFixed(true);
+        request.setExpenseType(ExpenseType.FIXED);
         request.setFrequency(ExpenseFrequency.MONTHLY);
         request.setDueDate(LocalDate.parse("2026-02-28"));
         request.setAmount(BigDecimal.ONE);

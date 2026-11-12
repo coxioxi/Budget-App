@@ -9,6 +9,7 @@ import type {
 } from "../../../types/expense";
 import { isUndefinedCategory } from "../../../utils/category";
 import { getTodayDate } from "../../../utils/recurringExpense";
+import { getExpenseType, getExpenseTypeForTab } from "../../../utils/expenseType";
 import CategoryForm from "./CategoryForm";
 import "./ExpenseForm.css";
 
@@ -46,16 +47,13 @@ function ExpenseForm({
     const isEditing = expenseToEdit !== undefined;
 
     // An edited expense keeps its own type; a new one takes the tab's type.
-    const isFixed = expenseToEdit
-        ? expenseToEdit.isFixed
-        : activeTab === "Fixed";
-    const isCredit = expenseToEdit
-        ? expenseToEdit.isCredit
-        : activeTab === "Credit Card";
-    const showDate = !isFixed && !isCredit;
-    const showDueDate = isFixed || isCredit;
-    // Frequency only applies to fixed expenses (not credit card ones).
-    const showFrequency = isFixed && !isCredit;
+    const expenseType = expenseToEdit
+        ? getExpenseType(expenseToEdit)
+        : getExpenseTypeForTab(activeTab);
+    const showDate = expenseType === "NON_FIXED";
+    const showDueDate = expenseType === "FIXED" || expenseType === "CREDIT_CARD";
+    // Frequency only applies to fixed expenses.
+    const showFrequency = expenseType === "FIXED";
 
     const [description, setDescription] = useState(
         expenseToEdit?.description ?? ""
@@ -118,22 +116,26 @@ function ExpenseForm({
             return;
         }
 
+        // Fixed and credit card expenses keep their paid date; the paid
+        // checkbox is what changes it.
+        const keptPaidDate = expenseToEdit?.paidDate ?? null;
+
         const expense: CreateExpenseRequest = {
             description: description.trim(),
             amount: parsedAmount,
             category_id: selectedCategoryId,
-            // Fixed and credit card expenses have no date field, so an edit
-            // keeps whatever date is already stored.
-            date: showDate ? date || null : expenseToEdit?.date ?? null,
-            dueDate: showDueDate ? dueDate || null : null,
-            isCredit: isCredit,
-            isFixed: isFixed,
-            // Non-fixed expenses are paid on their expense date. Fixed and
-            // credit card expenses keep their paid date; the paid checkbox
-            // is what changes it.
-            paidDate: showDate
+            // Only non-fixed expenses have a date field. A fixed expense's date
+            // is its paid date, so it shows up in the date range it was paid
+            // in; credit card expenses keep whatever date is stored.
+            date: showDate
                 ? date || null
-                : expenseToEdit?.paidDate ?? null,
+                : expenseType === "FIXED"
+                    ? keptPaidDate
+                    : expenseToEdit?.date ?? null,
+            dueDate: showDueDate ? dueDate || null : null,
+            expenseType,
+            // Non-fixed expenses are paid on their expense date.
+            paidDate: showDate ? date || null : keptPaidDate,
             // Other types keep whatever the backend already has (normally null).
             frequency: showFrequency
                 ? frequency || null
@@ -157,9 +159,8 @@ function ExpenseForm({
                         amount: expense.amount,
                         categoryId: expense.category_id,
                         date: expense.date,
-                        isCredit: expense.isCredit,
+                        expenseType: expense.expenseType,
                         paidDate: expense.paidDate,
-                        isFixed: expense.isFixed,
                         dueDate: expense.dueDate,
                         frequency: expense.frequency,
                     }),

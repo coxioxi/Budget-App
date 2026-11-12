@@ -9,8 +9,7 @@ type Expense = {
     dueDate: string;
     amount: number;
     paidDate: string | null;
-    isFixed: boolean;
-    isCredit: boolean;
+    expenseType: "NON_FIXED" | "FIXED" | "CREDIT_CARD";
 };
 
 const Dashboard = () => {
@@ -33,8 +32,7 @@ const Dashboard = () => {
                 dateTime: new Date().toISOString(),
                 dueDate: new Date().toISOString(),
                 paidDate: new Date().toISOString().split("T")[0],
-                isFixed: false,
-                isCredit: false,
+                expenseType: "NON_FIXED",
                 amount: 100
             }),
             headers: {
@@ -71,8 +69,7 @@ const Dashboard = () => {
                     dateTime: new Date().toISOString(),
                     dueDate: new Date().toISOString(),
                     paidDate: new Date().toISOString().split("T")[0],
-                    isFixed: false,
-                    isCredit: false,
+                    expenseType: "NON_FIXED",
                     amount: 150
                 }),
                 headers: {

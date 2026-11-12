@@ -9,20 +9,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.awt.*;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class CategoryService {
 
     @Autowired
     private CategoryRepository repository;
+
+    @Autowired
+    private CreditCardService creditCardService;
 
     public Category createUserCategory(UUID userId, SaveCategoryRequest request) {
         Optional<Category> existingCategory = repository.findByNameAndUserId(request.getName(), userId);
@@ -103,6 +100,7 @@ public class CategoryService {
 
     @Transactional
     public void deleteCategory(UUID categoryId, UUID userId) {
+        creditCardService.removeCategoryId(userId, categoryId);
         repository.deleteByIdAndUserId(categoryId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
     }
 }

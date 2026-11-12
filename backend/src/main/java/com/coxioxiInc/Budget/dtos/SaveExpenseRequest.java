@@ -1,6 +1,7 @@
 package com.coxioxiInc.Budget.dtos;
 
 import com.coxioxiInc.Budget.enums.ExpenseFrequency;
+import com.coxioxiInc.Budget.enums.ExpenseType;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -17,14 +18,9 @@ public class SaveExpenseRequest {
     private LocalDate dueDate;
     private LocalDate paidDate;
     private BigDecimal amount;
+    private ExpenseType expenseType;
     private String description;
     private ExpenseFrequency frequency;
-
-    @JsonProperty("isFixed")
-    private boolean isFixed;
-
-    @JsonProperty("isCredit")
-    private boolean isCredit;
 
     public void setUserid(UUID userid) {
         this.userid = userid;
@@ -54,13 +50,7 @@ public class SaveExpenseRequest {
         this.description = description;
     }
 
-    public void setFixed(boolean fixed) {
-        isFixed = fixed;
-    }
-
-    public void setCredit(boolean credit) {
-        isCredit = credit;
-    }
+    public void setExpenseType(ExpenseType expenseType){this.expenseType = expenseType;}
 
     public void setCategoryId(UUID categoryId) {
         this.categoryId = categoryId;
@@ -72,6 +62,10 @@ public class SaveExpenseRequest {
 
     public ExpenseFrequency getFrequency() {
         return frequency;
+    }
+
+    public ExpenseType getExpenseType() {
+        return expenseType;
     }
 
     public UUID getUserid() {
@@ -100,13 +94,5 @@ public class SaveExpenseRequest {
 
     public String getDescription() {
         return description;
-    }
-
-    public boolean isFixed() {
-        return isFixed;
-    }
-
-    public boolean isCredit() {
-        return isCredit;
     }
 }
