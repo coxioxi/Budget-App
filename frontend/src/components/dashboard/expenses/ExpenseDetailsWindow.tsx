@@ -21,9 +21,10 @@ import {
 import { UserAuth } from "../../../context/AuthContext";
 import type { Category } from "../../../types/category";
 import type {Expense, ExpenseDateRange, ExpenseTab } from "../../../types/expense";
-import { getDateBounds } from "../../../utils/expenseDateRange";
+import { useDateRangeBounds } from "../../../hooks/useDateRangeBounds";
 import { getTodayDate } from "../../../utils/recurringExpense";
 import { sumExpenseAmounts } from "../../../utils/expenseTotals";
+import { filterExpensesByDateRange } from "../../../utils/categorySpending";
 import { getExpenseType, getExpenseTypeForTab } from "../../../utils/expenseType";
 import { getCategoryColor } from "../../../utils/categoryColor";
 import {
@@ -34,6 +35,8 @@ import {
 import type { CreditCard } from "../../../types/creditCard";
 import ExpenseCategorySection from "../categories/ExpenseCategorySection";
 import "../../shared/modal.css";
+import DetailsWindow from "../../shared/DetailsWindow";
+import DateRangeSummary from "../../shared/DateRangeSummary";
 import "./ExpenseDetailsWindow.css";
 import ExpenseForm from "./ExpenseForm";
 import CategoryForm from "../categories/CategoryForm";
@@ -51,23 +54,6 @@ interface ExpenseDetailsWindowProps {
 }
 
 const tabs: ExpenseTab[] = ["Non-Fixed", "Fixed", "Credit Card"];
-
-function getRangeLabel(dateRange: ExpenseDateRange): string {
-    switch (dateRange) {
-        case "Week":
-            return "This week";
-        case "Month":
-            return "This month";
-        case "Year":
-            return "This year";
-        case "All":
-            return "All time";
-        case "Custom":
-            return "Selected period";
-        default:
-            return dateRange;
-    }
-}
 
 // The body PATCH /api/expense/{id} expects. It replaces every field, so
 // callers pass the whole expense with only their change applied.
@@ -747,56 +733,20 @@ function ExpenseDetailsWindow({
         );
     }, []);
 
-    // Close the window when Escape is pressed.
-    useEffect(() => {
-        function handleKeyDown(event: KeyboardEvent) {
-            // Escape during a keyboard drag only cancels the drag. The drag
-            // library may handle the key before or after this listener, so
-            // check both the flag and whether it already handled the key.
-            if (
-                event.key === "Escape" &&
-                !isDraggingCategoryRef.current &&
-                !event.defaultPrevented
-            ) {
-                onClose();
-            }
-        }
+    // Escape during a keyboard drag only cancels the drag. The drag library
+    // may handle the key before or after the window's listener, so check both
+    // the flag and whether it already handled the key.
+    const ignoreEscape = useCallback(
+        (event: KeyboardEvent) =>
+            isDraggingCategoryRef.current || event.defaultPrevented,
+        []
+    );
 
-        window.addEventListener("keydown", handleKeyDown);
-
-        return () => {
-            window.removeEventListener("keydown", handleKeyDown);
-        };
-    }, [onClose]);
-
-    // Resolve the selected range into inclusive YYYY-MM-DD bounds, mirroring
-    // the backend's `date BETWEEN startDate AND endDate`. null means no limit.
-    const { dateBounds, dateRangeError } = useMemo(() => {
-        if (dateRange === "All") {
-            return { dateBounds: null, dateRangeError: "" };
-        }
-
-        const bounds =
-            dateRange === "Custom"
-                ? { startDate: customStartDate, endDate: customEndDate }
-                : getDateBounds(dateRange);
-
-        if (!bounds.startDate || !bounds.endDate) {
-            return {
-                dateBounds: bounds,
-                dateRangeError: "Select a start and end date.",
-            };
-        }
-
-        if (bounds.startDate > bounds.endDate) {
-            return {
-                dateBounds: bounds,
-                dateRangeError: "Start date must be before end date.",
-            };
-        }
-
-        return { dateBounds: bounds, dateRangeError: "" };
-    }, [dateRange, customStartDate, customEndDate]);
+    const { dateBounds, dateRangeError } = useDateRangeBounds(
+        dateRange,
+        customStartDate,
+        customEndDate
+    );
 
     // The same set of expenses drives both the summary total and the list.
     const filteredExpenses = useMemo(() => {
@@ -804,32 +754,13 @@ function ExpenseDetailsWindow({
             return [];
         }
 
-        return expenses.filter((expense) => {
-            if (!belongsToTab(expense, activeTab)) {
-                return false;
-            }
+        const viewExpenses = expenses.filter(
+            (expense) =>
+                belongsToTab(expense, activeTab) &&
+                (!selectedCreditCard || expense.creditCardId === selectedCreditCard.id)
+        );
 
-            if (selectedCreditCard && expense.creditCardId !== selectedCreditCard.id) {
-                return false;
-            }
-
-            if (!dateBounds) {
-                return true;
-            }
-
-            // Like the backend's BETWEEN, undated expenses never match a range.
-            if (!expense.date) {
-                return false;
-            }
-
-            // LocalDate arrives as YYYY-MM-DD, so string comparison is safe.
-            const expenseDate = expense.date.slice(0, 10);
-
-            return (
-                expenseDate >= dateBounds.startDate &&
-                expenseDate <= dateBounds.endDate
-            );
-        });
+        return filterExpensesByDateRange(viewExpenses, dateBounds);
     }, [expenses, activeTab, selectedCreditCard, dateBounds, dateRangeError]);
 
     const tabTotal = useMemo(
@@ -838,414 +769,331 @@ function ExpenseDetailsWindow({
     );
 
     return (
-        <div
-            className="expense-details-overlay"
-            onMouseDown={(event) => {
-                // Only clicks directly on the backdrop close the window.
-                if (event.target === event.currentTarget) {
-                    onClose();
-                }
-            }}
-        >
-            <section
-                className="expense-details-window"
-                role="dialog"
-                aria-modal="true"
-                aria-label="Expenses"
+        <DetailsWindow ariaLabel="Expenses" onClose={onClose} ignoreEscape={ignoreEscape}>
+            <div className="expense-details-divider" />
+
+            <nav
+                className="expense-details-tabs"
+                aria-label="Expense types"
+                role="tablist"
             >
+                {tabs.map((tab) => (
+                    <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        id={`expense-tab-${tab}`}
+                        aria-selected={activeTab === tab}
+                        aria-controls="expense-tab-panel"
+                        className={`expense-details-tab ${
+                            activeTab === tab ? "active" : ""
+                        }`}
+                        onClick={() => setActiveTab(tab)}
+                    >
+                        {tab}
+                    </button>
+                ))}
+            </nav>
 
-                <div className="expense-details-divider" />
+            <section
+                id="expense-tab-panel"
+                className="details-content"
+                role="tabpanel"
+                aria-labelledby={`expense-tab-${activeTab}`}
+            >
+                <DateRangeSummary
+                    title={`Total ${
+                        selectedCreditCard
+                            ? selectedCreditCard.bankName
+                            : activeTab.toLowerCase()
+                    } expenses`}
+                    amount={tabTotal}
+                    hideAmount={loadingExpenses || Boolean(expenseError)}
+                    dateRangeError={dateRangeError}
+                    dateRange={dateRange}
+                    onDateRangeChange={onDateRangeChange}
+                    customStartDate={customStartDate}
+                    customEndDate={customEndDate}
+                    onCustomStartDateChange={onCustomStartDateChange}
+                    onCustomEndDateChange={onCustomEndDateChange}
+                />
 
-                <nav
-                    className="expense-details-tabs"
-                    aria-label="Expense types"
-                    role="tablist"
-                >
-                    {tabs.map((tab) => (
-                        <button
-                            key={tab}
-                            type="button"
-                            role="tab"
-                            id={`expense-tab-${tab}`}
-                            aria-selected={activeTab === tab}
-                            aria-controls="expense-tab-panel"
-                            className={`expense-details-tab ${
-                                activeTab === tab ? "active" : ""
-                            }`}
-                            onClick={() => setActiveTab(tab)}
-                        >
-                            {tab}
-                        </button>
-                    ))}
-                </nav>
+                <header className="details-content-header">
+                    <div className="details-content-title">
+                        {selectedCreditCard && (
+                            <button
+                                type="button"
+                                className="expense-back-button"
+                                aria-label="Back to credit cards"
+                                onClick={() => setSelectedCreditCardId(null)}
+                            >
+                                ←
+                            </button>
+                        )}
 
-                <section
-                    id="expense-tab-panel"
-                    className="expense-details-content"
-                    role="tabpanel"
-                    aria-labelledby={`expense-tab-${activeTab}`}
-                >
-                    <div className="expense-details-summary">
-                        <div className="expense-details-summary-top">
-                            <div aria-live="polite">
-                                <p className="expense-details-eyebrow">
-                                    {getRangeLabel(dateRange)}
-                                </p>
+                        <h3>
+                            {isCreditCardList
+                                ? "Credit cards"
+                                : selectedCreditCard
+                                    ? `${selectedCreditCard.bankName} expenses`
+                                    : `${activeTab} expenses`}
+                        </h3>
+                    </div>
 
-                                <p className="expense-details-summary-title">
-                                    Total{" "}
-                                    {selectedCreditCard
-                                        ? selectedCreditCard.bankName
-                                        : activeTab.toLowerCase()}{" "}
-                                    expenses
-                                </p>
-
-                                <p className="expense-details-amount">
-                                    {loadingExpenses || expenseError
-                                        ? "—"
-                                        : tabTotal.toLocaleString("en-US", {
-                                              style: "currency",
-                                              currency: "USD",
-                                          })}
-                                </p>
-
-                                {dateRangeError && (
-                                    <p className="expense-details-summary-hint">
-                                        {dateRangeError}
-                                    </p>
-                                )}
-                            </div>
-
-                            <div className="expense-details-date-range">
-                                <label htmlFor="expense-details-date-range">
-                                    Date range
-                                </label>
-
-                                <select
-                                    id="expense-details-date-range"
-                                    value={dateRange}
-                                    onChange={(event) =>
-                                        onDateRangeChange(
-                                            event.target.value as ExpenseDateRange
-                                        )
-                                    }
+                    <div className="details-actions">
+                        {isCreditCardList ? (
+                            <button
+                                type="button"
+                                className="action-button"
+                                onClick={() => setShowCreditCardForm(true)}
+                            >
+                                Add Credit Card
+                            </button>
+                        ) : (
+                            <>
+                                <button
+                                    type="button"
+                                    className="action-button"
+                                    aria-label={`Add ${
+                                        selectedCreditCard
+                                            ? selectedCreditCard.bankName
+                                            : activeTab.toLowerCase()
+                                    } expense`}
+                                    onClick={() => setShowExpenseForm(true)}
                                 >
-                                    <option value="Week">Week</option>
-                                    <option value="Month">Month</option>
-                                    <option value="Year">Year</option>
-                                    <option value="All">All</option>
-                                    <option value="Custom">Custom</option>
-                                </select>
-                            </div>
-                        </div>
+                                    Add Expense
+                                </button>
 
-                        {dateRange === "Custom" && (
-                            <div className="expense-details-custom-dates">
-                                <label>
-                                    From
-                                    <input
-                                        type="date"
-                                        value={customStartDate}
-                                        max={customEndDate || new Date().toLocaleDateString("en-CA")}
-                                        onChange={(event) =>
-                                            onCustomStartDateChange(event.target.value)
-                                        }
-                                    />
-                                </label>
-
-                                <label>
-                                    To
-                                    <input
-                                        type="date"
-                                        value={customEndDate}
-                                        min={customStartDate || undefined}
-                                        max={new Date().toLocaleDateString("en-CA")}
-                                        onChange={(event) =>
-                                            onCustomEndDateChange(event.target.value)
-                                        }
-                                    />
-                                </label>
-                            </div>
+                                <button
+                                    type="button"
+                                    className="action-button secondary"
+                                    onClick={() => setShowCategoryForm(true)}
+                                >
+                                    Add Category
+                                </button>
+                            </>
                         )}
                     </div>
 
-                    <header className="expense-tab-content-header">
-                        <div className="expense-tab-content-title">
-                            {selectedCreditCard && (
-                                <button
-                                    type="button"
-                                    className="expense-back-button"
-                                    aria-label="Back to credit cards"
-                                    onClick={() => setSelectedCreditCardId(null)}
-                                >
-                                    ←
-                                </button>
-                            )}
-
-                            <h3>
-                                {isCreditCardList
-                                    ? "Credit cards"
-                                    : selectedCreditCard
-                                        ? `${selectedCreditCard.bankName} expenses`
-                                        : `${activeTab} expenses`}
-                            </h3>
-                        </div>
-
-                        <div className="expense-tab-actions">
-                            {isCreditCardList ? (
-                                <button
-                                    type="button"
-                                    className="expense-action-button"
-                                    onClick={() => setShowCreditCardForm(true)}
-                                >
-                                    Add Credit Card
-                                </button>
-                            ) : (
-                                <>
-                                    <button
-                                        type="button"
-                                        className="expense-action-button"
-                                        aria-label={`Add ${
-                                            selectedCreditCard
-                                                ? selectedCreditCard.bankName
-                                                : activeTab.toLowerCase()
-                                        } expense`}
-                                        onClick={() => setShowExpenseForm(true)}
-                                    >
-                                        Add Expense
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        className="expense-action-button secondary"
-                                        onClick={() => setShowCategoryForm(true)}
-                                    >
-                                        Add Category
-                                    </button>
-                                </>
-                            )}
-                        </div>
-
-                        {showCreditCardForm && (
-                            <div
-                                className="form-backdrop"
-                                onMouseDown={(event) => {
-                                    if (event.target === event.currentTarget) {
-                                        setShowCreditCardForm(false);
-                                    }
-                                }}
-                            >
-                                <div onMouseDown={(event) => event.stopPropagation()}>
-                                    <CreditCardForm
-                                        onClose={() => setShowCreditCardForm(false)}
-                                        onCreditCardSaved={handleCreditCardSaved}
-                                    />
-                                </div>
-                            </div>
-                        )}
-
-                        {creditCardToEdit && (
-                            <div
-                                className="form-backdrop"
-                                onMouseDown={(event) => {
-                                    if (event.target === event.currentTarget) {
-                                        setCreditCardToEdit(null);
-                                    }
-                                }}
-                            >
-                                <div onMouseDown={(event) => event.stopPropagation()}>
-                                    <CreditCardForm
-                                        key={creditCardToEdit.id}
-                                        creditCard={creditCardToEdit}
-                                        onClose={() => setCreditCardToEdit(null)}
-                                        onCreditCardSaved={handleCreditCardSaved}
-                                    />
-                                </div>
-                            </div>
-                        )}
-
-                        {showCategoryForm && (
-                            <div
-                                className="form-backdrop"
-                                onMouseDown={(event) => {
-                                    if (event.target === event.currentTarget) {
-                                        setShowCategoryForm(false);
-                                    }
-                                }}
-                            >
-                                <div onMouseDown={(event) => event.stopPropagation()}>
-                                    <CategoryForm
-                                        existingCategories={categories}
-                                        onClose={() => setShowCategoryForm(false)}
-                                        onCategoryCreated={handleCategoryCreated}
-                                    />
-                                </div>
-                            </div>
-                        )}
-
-                        {categoryToEdit && (
-                            <div
-                                className="form-backdrop"
-                                onMouseDown={(event) => {
-                                    if (event.target === event.currentTarget) {
-                                        setCategoryToEdit(null);
-                                    }
-                                }}
-                            >
-                                <div onMouseDown={(event) => event.stopPropagation()}>
-                                    <CategoryForm
-                                        key={categoryToEdit.id}
-                                        existingCategories={categories}
-                                        category={categoryToEdit}
-                                        onClose={() => setCategoryToEdit(null)}
-                                        onCategoryUpdated={handleCategoryUpdated}
-                                    />
-                                </div>
-                            </div>
-                        )}
-
-                        {showExpenseForm && (
-                            <div
-                                className="form-backdrop"
-                                onMouseDown={(event) => {
-                                    if (event.target === event.currentTarget) {
-                                        setShowExpenseForm(false);
-                                    }
-                                }}
-                            >
-                                <div onMouseDown={(event) => event.stopPropagation()}>
-                                    <ExpenseForm
-                                        activeTab={activeTab}
-                                        categories={orderedCategories}
-                                        loadingCategories={loadingCategories}
-                                        categoryError={categoryError}
-                                        onCategoryCreated={handleCategoryCreated}
-                                        creditCardId={selectedCreditCard?.id ?? null}
-                                        defaultDueDate={selectedCreditCard?.dueDate ?? ""}
-                                        onClose={() => setShowExpenseForm(false)}
-                                        onExpenseCreated={refreshExpenses}
-                                    />
-                                </div>
-                            </div>
-                        )}
-
-                        {expenseToEdit && (
-                            <div
-                                className="form-backdrop"
-                                onMouseDown={(event) => {
-                                    if (event.target === event.currentTarget) {
-                                        setExpenseToEdit(null);
-                                    }
-                                }}
-                            >
-                                <div onMouseDown={(event) => event.stopPropagation()}>
-                                    <ExpenseForm
-                                        key={expenseToEdit.id}
-                                        activeTab={activeTab}
-                                        expense={expenseToEdit}
-                                        categories={orderedCategories}
-                                        loadingCategories={loadingCategories}
-                                        categoryError={categoryError}
-                                        onCategoryCreated={handleCategoryCreated}
-                                        onClose={() => setExpenseToEdit(null)}
-                                        onExpenseUpdated={handleExpenseUpdated}
-                                    />
-                                </div>
-                            </div>
-                        )}
-                    </header>
-
-                    {isCreditCardList ? (
-                        <CreditCardList
-                            creditCards={creditCards}
-                            loading={loadingCreditCards}
-                            error={creditCardError}
-                            onSelect={(creditCard) => setSelectedCreditCardId(creditCard.id)}
-                            onEdit={setCreditCardToEdit}
-                            onDelete={handleDeleteCreditCard}
-                        />
-                    ) : loadingCategories || loadingExpenses ? (
-                        <p className="expense-details-message">
-                            Loading expenses and categories...
-                        </p>
-                    ) : categoryError ? (
-                        <p className="expense-details-error">
-                            {categoryError}
-                        </p>
-                    ) : expenseError ? (
-                        <p className="expense-details-error">
-                            {expenseError}
-                        </p>
-                    ) : categories.length === 0 ? (
-                        <p className="expense-details-message">
-                            No categories found.
-                        </p>
-                    ) : (
-                        <DndContext
-                            sensors={dragSensors}
-                            collisionDetection={closestCenter}
-                            accessibility={{ announcements: dragAnnouncements }}
-                            onDragStart={handleCategoryDragStart}
-                            onDragEnd={handleCategoryDragEnd}
-                            onDragCancel={handleCategoryDragCancel}
+                    {showCreditCardForm && (
+                        <div
+                            className="form-backdrop"
+                            onMouseDown={(event) => {
+                                if (event.target === event.currentTarget) {
+                                    setShowCreditCardForm(false);
+                                }
+                            }}
                         >
-                            <SortableContext
-                                items={orderedCategories.map((category) => category.id)}
-                                strategy={verticalListSortingStrategy}
-                            >
-                                <div className="expense-category-list">
-                                    {orderedCategories.map((category) => {
-                                        const categoryExpenses = filteredExpenses.filter(
-                                            (expense) => expense.category?.id === category.id
-                                        );
-
-                                        return (
-                                            <ExpenseCategorySection
-                                                key={category.id}
-                                                category={category}
-                                                expenses={categoryExpenses}
-                                                activeTab={activeTab}
-                                                onPaidChange={handlePaidChange}
-                                                onExpenseDeleted={refreshExpenses}
-                                                onEdit={setExpenseToEdit}
-                                                onEditCategory={setCategoryToEdit}
-                                                onDeleteCategory={handleDeleteCategory}
-                                                isExpanded={expandedCategoryIds[expandedViewKey]?.has(category.id) ?? false}
-                                                onToggleExpanded={toggleCategoryExpanded}
-                                            />
-                                        );
-                                    })}
-                                </div>
-                            </SortableContext>
-
-                            {/* Follows the pointer while the section itself
-                                stays in the list as the drop placeholder. */}
-                            <DragOverlay>
-                                {draggedCategory && (
-                                    <div
-                                        className="expense-category-drag-preview"
-                                        style={
-                                            {
-                                                "--category-color": getCategoryColor(draggedCategory),
-                                            } as React.CSSProperties
-                                        }
-                                    >
-                                        <span className="expense-category-drag-handle" aria-hidden="true">
-                                            ⠿
-                                        </span>
-                                        <span
-                                            className="expense-category-color"
-                                            aria-hidden="true"
-                                        />
-                                        {draggedCategory.name}
-                                    </div>
-                                )}
-                            </DragOverlay>
-                        </DndContext>
+                            <div onMouseDown={(event) => event.stopPropagation()}>
+                                <CreditCardForm
+                                    onClose={() => setShowCreditCardForm(false)}
+                                    onCreditCardSaved={handleCreditCardSaved}
+                                />
+                            </div>
+                        </div>
                     )}
-                </section>
+
+                    {creditCardToEdit && (
+                        <div
+                            className="form-backdrop"
+                            onMouseDown={(event) => {
+                                if (event.target === event.currentTarget) {
+                                    setCreditCardToEdit(null);
+                                }
+                            }}
+                        >
+                            <div onMouseDown={(event) => event.stopPropagation()}>
+                                <CreditCardForm
+                                    key={creditCardToEdit.id}
+                                    creditCard={creditCardToEdit}
+                                    onClose={() => setCreditCardToEdit(null)}
+                                    onCreditCardSaved={handleCreditCardSaved}
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    {showCategoryForm && (
+                        <div
+                            className="form-backdrop"
+                            onMouseDown={(event) => {
+                                if (event.target === event.currentTarget) {
+                                    setShowCategoryForm(false);
+                                }
+                            }}
+                        >
+                            <div onMouseDown={(event) => event.stopPropagation()}>
+                                <CategoryForm
+                                    existingCategories={categories}
+                                    onClose={() => setShowCategoryForm(false)}
+                                    onCategoryCreated={handleCategoryCreated}
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    {categoryToEdit && (
+                        <div
+                            className="form-backdrop"
+                            onMouseDown={(event) => {
+                                if (event.target === event.currentTarget) {
+                                    setCategoryToEdit(null);
+                                }
+                            }}
+                        >
+                            <div onMouseDown={(event) => event.stopPropagation()}>
+                                <CategoryForm
+                                    key={categoryToEdit.id}
+                                    existingCategories={categories}
+                                    category={categoryToEdit}
+                                    onClose={() => setCategoryToEdit(null)}
+                                    onCategoryUpdated={handleCategoryUpdated}
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    {showExpenseForm && (
+                        <div
+                            className="form-backdrop"
+                            onMouseDown={(event) => {
+                                if (event.target === event.currentTarget) {
+                                    setShowExpenseForm(false);
+                                }
+                            }}
+                        >
+                            <div onMouseDown={(event) => event.stopPropagation()}>
+                                <ExpenseForm
+                                    activeTab={activeTab}
+                                    categories={orderedCategories}
+                                    loadingCategories={loadingCategories}
+                                    categoryError={categoryError}
+                                    onCategoryCreated={handleCategoryCreated}
+                                    creditCardId={selectedCreditCard?.id ?? null}
+                                    defaultDueDate={selectedCreditCard?.dueDate ?? ""}
+                                    onClose={() => setShowExpenseForm(false)}
+                                    onExpenseCreated={refreshExpenses}
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    {expenseToEdit && (
+                        <div
+                            className="form-backdrop"
+                            onMouseDown={(event) => {
+                                if (event.target === event.currentTarget) {
+                                    setExpenseToEdit(null);
+                                }
+                            }}
+                        >
+                            <div onMouseDown={(event) => event.stopPropagation()}>
+                                <ExpenseForm
+                                    key={expenseToEdit.id}
+                                    activeTab={activeTab}
+                                    expense={expenseToEdit}
+                                    categories={orderedCategories}
+                                    loadingCategories={loadingCategories}
+                                    categoryError={categoryError}
+                                    onCategoryCreated={handleCategoryCreated}
+                                    onClose={() => setExpenseToEdit(null)}
+                                    onExpenseUpdated={handleExpenseUpdated}
+                                />
+                            </div>
+                        </div>
+                    )}
+                </header>
+
+                {isCreditCardList ? (
+                    <CreditCardList
+                        creditCards={creditCards}
+                        loading={loadingCreditCards}
+                        error={creditCardError}
+                        onSelect={(creditCard) => setSelectedCreditCardId(creditCard.id)}
+                        onEdit={setCreditCardToEdit}
+                        onDelete={handleDeleteCreditCard}
+                    />
+                ) : loadingCategories || loadingExpenses ? (
+                    <p className="details-message">
+                        Loading expenses and categories...
+                    </p>
+                ) : categoryError ? (
+                    <p className="details-error">
+                        {categoryError}
+                    </p>
+                ) : expenseError ? (
+                    <p className="details-error">
+                        {expenseError}
+                    </p>
+                ) : categories.length === 0 ? (
+                    <p className="details-message">
+                        No categories found.
+                    </p>
+                ) : (
+                    <DndContext
+                        sensors={dragSensors}
+                        collisionDetection={closestCenter}
+                        accessibility={{ announcements: dragAnnouncements }}
+                        onDragStart={handleCategoryDragStart}
+                        onDragEnd={handleCategoryDragEnd}
+                        onDragCancel={handleCategoryDragCancel}
+                    >
+                        <SortableContext
+                            items={orderedCategories.map((category) => category.id)}
+                            strategy={verticalListSortingStrategy}
+                        >
+                            <div className="expense-category-list">
+                                {orderedCategories.map((category) => {
+                                    const categoryExpenses = filteredExpenses.filter(
+                                        (expense) => expense.category?.id === category.id
+                                    );
+
+                                    return (
+                                        <ExpenseCategorySection
+                                            key={category.id}
+                                            category={category}
+                                            expenses={categoryExpenses}
+                                            activeTab={activeTab}
+                                            onPaidChange={handlePaidChange}
+                                            onExpenseDeleted={refreshExpenses}
+                                            onEdit={setExpenseToEdit}
+                                            onEditCategory={setCategoryToEdit}
+                                            onDeleteCategory={handleDeleteCategory}
+                                            isExpanded={expandedCategoryIds[expandedViewKey]?.has(category.id) ?? false}
+                                            onToggleExpanded={toggleCategoryExpanded}
+                                        />
+                                    );
+                                })}
+                            </div>
+                        </SortableContext>
+
+                        {/* Follows the pointer while the section itself
+                            stays in the list as the drop placeholder. */}
+                        <DragOverlay>
+                            {draggedCategory && (
+                                <div
+                                    className="expense-category-drag-preview"
+                                    style={
+                                        {
+                                            "--category-color": getCategoryColor(draggedCategory),
+                                        } as React.CSSProperties
+                                    }
+                                >
+                                    <span className="expense-category-drag-handle" aria-hidden="true">
+                                        ⠿
+                                    </span>
+                                    <span
+                                        className="expense-category-color"
+                                        aria-hidden="true"
+                                    />
+                                    {draggedCategory.name}
+                                </div>
+                            )}
+                        </DragOverlay>
+                    </DndContext>
+                )}
             </section>
-        </div>
+        </DetailsWindow>
     );
 }
 

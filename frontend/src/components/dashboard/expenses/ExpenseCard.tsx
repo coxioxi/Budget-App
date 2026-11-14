@@ -20,7 +20,10 @@ import type { ExpenseDateRange } from "../../../types/expense";
 import { UserAuth } from "../../../context/AuthContext";
 import { useEffect, useState } from "react";
 import ExpenseDetailsWindow from "./ExpenseDetailsWindow";
-import { formatDate, getDateBounds } from "../../../utils/expenseDateRange";
+import { getDateBounds, getRangeLabel } from "../../../utils/expenseDateRange";
+import { formatCurrency } from "../../../utils/expenseTotals";
+import { CardCustomDates, CardDateRangeSelect } from "../../shared/CardDateRangeSelect";
+import "../../shared/summary-card.css";
 import "./ExpenseCard.css";
 
 /**
@@ -32,7 +35,14 @@ import "./ExpenseCard.css";
  * Requires an authenticated user (via `UserAuth()` context). When there is
  * no session, the amount is reset to 0 and no request is made.
  */
-function ExpenseCard() {
+interface ExpenseCardProps {
+    // Changes whenever expenses may have changed elsewhere, so the total reloads.
+    dataVersion: number;
+    // Called when the details window closes, since expenses may have changed there.
+    onDetailsClosed: () => void;
+}
+
+function ExpenseCard({ dataVersion, onDetailsClosed }: ExpenseCardProps) {
     // Auth session from context; provides the access token for API calls.
     const { session } = UserAuth();
 
@@ -43,7 +53,7 @@ function ExpenseCard() {
 
     /** Currently selected range option. Defaults to the current week. */
     const [dateRange, setDateRange] =
-        useState<ExpenseDateRange>("All");
+        useState<ExpenseDateRange>("Month");
 
     /** Custom range inputs (YYYY-MM-DD). Only used when dateRange === "Custom". */
     const [customStartDate, setCustomStartDate] = useState("");
@@ -206,6 +216,7 @@ function ExpenseCard() {
         dateRange,
         customStartDate,
         customEndDate,
+        dataVersion,
     ]);
 
     // ---- Event handlers -------------------------------------------------
@@ -225,7 +236,7 @@ function ExpenseCard() {
             {/* The card acts as a button. role/tabIndex/onKeyDown make it
                 accessible: focusable and activatable with Enter or Space. */}
             <div
-                className="expense-card"
+                className="summary-card expense-card"
                 role="button"
                 tabIndex={0}
                 onClick={handleCardClick}
@@ -241,84 +252,41 @@ function ExpenseCard() {
                 }}
             >
                 {/* Header: title + range selector */}
-                <div className="expense-card-header">
+                <div className="summary-card-header">
                     <h2>Expenses</h2>
 
-                    <select
-                        id="date-range"
-                        name="date-range"
-                        value={dateRange}
-                        onChange={(event) =>
-                            setDateRange(
-                                event.target.value as ExpenseDateRange
-                            )
-                        }
-                        onClick={(event) => event.stopPropagation()}
-                    >
-                        <option value="Week">Week</option>
-                        <option value="Month">Month</option>
-                        <option value="Year">Year</option>
-                        <option value="All">All</option>
-                        <option value="Custom">Custom</option>
-                    </select>
+                    <CardDateRangeSelect
+                        id="expense-date-range"
+                        dateRange={dateRange}
+                        onDateRangeChange={setDateRange}
+                    />
                 </div>
 
                 {/* Custom range date pickers (only shown for "Custom") */}
-                {dateRange === "Custom" && (
-                    <div
-                        className="expense-card-date-inputs"
-                        onClick={(event) => event.stopPropagation()}
-                    >
-                        <label>
-                            From
-                            <input
-                                type="date"
-                                value={customStartDate}
-                                max={customEndDate || formatDate(new Date())}
-                                onChange={(event) =>
-                                    setCustomStartDate(event.target.value)
-                                }
-                            />
-                        </label>
-
-                        <label>
-                            To
-                            <input
-                                type="date"
-                                value={customEndDate}
-                                min={customStartDate || undefined}
-                                max={formatDate(new Date())}
-                                onChange={(event) =>
-                                    setCustomEndDate(event.target.value)
-                                }
-                            />
-                        </label>
-                    </div>
-                )}
+                <CardCustomDates
+                    dateRange={dateRange}
+                    customStartDate={customStartDate}
+                    customEndDate={customEndDate}
+                    onCustomStartDateChange={setCustomStartDate}
+                    onCustomEndDateChange={setCustomEndDate}
+                />
 
                 {/* Total: shows loading state, error, or the formatted amount */}
-                <div className="expense-card-total">
+                <div className="summary-card-total">
                     {loading ? (
                         <p></p>
                     ) : error ? (
                         <p>{error}</p>
                     ) : (
                         <p>
-                            {amount.toLocaleString("en-US", {
-                                style: "currency",
-                                currency: "USD",
-                            })}
+                            {formatCurrency(amount)}
                         </p>
                     )}
                 </div>
 
                 {/* Footer: label for the period + call to action */}
-                <p className="expense-card-footer">
-                    {dateRange === "Week"
-                        ? "This week"
-                        : dateRange === "Month"
-                        ? "This month"
-                        : "Selected period"}
+                <p className="summary-card-footer">
+                    {getRangeLabel(dateRange)}
                     {" · "}View report →
                 </p>
             </div>
@@ -332,7 +300,10 @@ function ExpenseCard() {
                     customEndDate={customEndDate}
                     onCustomStartDateChange={setCustomStartDate}
                     onCustomEndDateChange={setCustomEndDate}
-                    onClose={() => setIsDetailsOpen(false)}
+                    onClose={() => {
+                        setIsDetailsOpen(false);
+                        onDetailsClosed();
+                    }}
                 />
             )}
         </>

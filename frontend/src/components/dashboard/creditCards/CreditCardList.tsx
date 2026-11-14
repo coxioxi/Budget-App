@@ -1,5 +1,6 @@
 import type { CreditCard } from "../../../types/creditCard";
 import CreditCardItem from "./CreditCardItem";
+import "../../shared/details-window.css";
 
 interface CreditCardListProps {
     creditCards: CreditCard[];
@@ -21,23 +22,23 @@ function CreditCardList({
     onDelete,
 }: CreditCardListProps) {
     if (loading) {
-        return <p className="expense-details-message">Loading credit cards...</p>;
+        return <p className="details-message">Loading credit cards...</p>;
     }
 
     if (error) {
-        return <p className="expense-details-error">{error}</p>;
+        return <p className="details-error">{error}</p>;
     }
 
     if (creditCards.length === 0) {
         return (
-            <p className="expense-details-message">
+            <p className="details-message">
                 No credit cards yet. Add one to start tracking its expenses.
             </p>
         );
     }
 
     return (
-        <div className="credit-card-list">
+        <div className="details-list">
             {creditCards.map((creditCard) => (
                 <CreditCardItem
                     key={creditCard.id}

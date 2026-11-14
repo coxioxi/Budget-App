@@ -74,3 +74,21 @@ export function formatDisplayDate(date: string): string {
         year: "numeric",
     });
 }
+
+/** How a date range is described in the UI, like "This month". */
+export function getRangeLabel(dateRange: ExpenseDateRange): string {
+    switch (dateRange) {
+        case "Week":
+            return "This week";
+        case "Month":
+            return "This month";
+        case "Year":
+            return "This year";
+        case "All":
+            return "All time";
+        case "Custom":
+            return "Selected period";
+        default:
+            return dateRange;
+    }
+}

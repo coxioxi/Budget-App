@@ -1,11 +1,20 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { UserAuth } from "../context/AuthContext";
 import type { Category } from "../types/category";
 import ExpenseCard from "../components/dashboard/expenses/ExpenseCard";
+import CategorySpendingCard from "../components/dashboard/expenses/CategorySpendingCard";
 import IncomeCard from "../components/dashboard/income/IncomeCard";
 
 const Dashboard = () => {
     const { session } = UserAuth();
+
+    // Bumped when the expense window closes, so the cards that show expense
+    // data reload whatever was added, edited or deleted there.
+    const [expenseDataVersion, setExpenseDataVersion] = useState(0);
+    const handleExpensesChanged = useCallback(
+        () => setExpenseDataVersion((version) => version + 1),
+        []
+    );
 
     useEffect(() => {
         const ensureUndefinedCategory = async () => {
@@ -69,7 +78,11 @@ const Dashboard = () => {
     return (
         <main>
             <IncomeCard />
-            <ExpenseCard />
+            <ExpenseCard
+                dataVersion={expenseDataVersion}
+                onDetailsClosed={handleExpensesChanged}
+            />
+            <CategorySpendingCard dataVersion={expenseDataVersion} />
         </main>
     );
 };

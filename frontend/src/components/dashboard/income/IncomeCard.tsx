@@ -1,162 +1,187 @@
-import type { Income } from "../../../types/income";
+/**
+ * IncomeCard.tsx
+ *
+ * A dashboard card showing the income received in a selected date range,
+ * like ExpenseCard. Clicking it opens IncomeDetailsWindow with every income.
+ *
+ * Incomes are recurring streams (amount, first payment date, frequency), so
+ * the total counts each payment received from the range's start up to today.
+ * The card loads the incomes once and shares them with the window, so the
+ * total updates as soon as an income is added, edited or deleted.
+ */
+
+import { useCallback, useEffect, useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
-import { useEffect, useState } from "react";
-import IncomeItem from "./IncomeItem";
-import IncomeForm from "./IncomeForm";
-import "../../shared/modal.css";
+import { useDateRangeBounds } from "../../../hooks/useDateRangeBounds";
+import type { ExpenseDateRange } from "../../../types/expense";
+import type { Income } from "../../../types/income";
+import { getRangeLabel } from "../../../utils/expenseDateRange";
+import { formatCurrency } from "../../../utils/expenseTotals";
+import { getIncomeTotalForRange } from "../../../utils/incomeTotals";
+import { CardCustomDates, CardDateRangeSelect } from "../../shared/CardDateRangeSelect";
+import IncomeDetailsWindow from "./IncomeDetailsWindow";
+import "../../shared/summary-card.css";
 import "./IncomeCard.css";
 
-/**
- * IncomeCard
- *
- * Container component that displays the authenticated user's income entries
- * and allows them to add new ones.
- *
- * Responsibilities:
- * - Fetches the user's incomes from the backend API using their auth session
- * - Renders a header with an "add" button
- * - Shows an empty-state message when there are no incomes
- * - Renders one `IncomeItem` per income
- * - Displays `IncomeForm` in a modal overlay when the "+" button is clicked
- * - Refreshes the list after an income is created or updated
- *
- * Requirements:
- * - Takes no props
- * - Must be rendered inside an `AuthContext` provider, since it relies on
- *   `UserAuth()` to access the current session
- *
- * @example
- * ```tsx
- * function Dashboard() {
- *     return <IncomeCard />;
- * }
- * ```
- */
 function IncomeCard() {
-    /**
-     * The current auth session. Its `access_token` is sent as a Bearer token
-     * on API requests. If there is no session (user not signed in), no
-     * request is made.
-     */
     const { session } = UserAuth();
 
-    /** The list of incomes currently displayed. */
     const [incomes, setIncomes] = useState<Income[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
-    /** Whether the add-income modal is visible. */
-    const [showIncomeForm, setShowIncomeForm] = useState(false);
+    const [dateRange, setDateRange] = useState<ExpenseDateRange>("Month");
+    const [customStartDate, setCustomStartDate] = useState("");
+    const [customEndDate, setCustomEndDate] = useState("");
 
-    /**
-     * Fetches the current user's incomes from the API.
-     *
-     * Sends `GET /api/income` with the session's access token as a Bearer
-     * token in the `Authorization` header.
-     *
-     * @returns A promise resolving to the user's incomes, or an empty array
-     * if there is no active session.
-     * @throws {Error} "Failed to fetch incomes" if the response status is
-     * not OK.
-     */
-    const getIncomes = async (): Promise<Income[]> => {
-        if (!session) {
-            return [];
-        }
+    const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
-        const response = await fetch("http://localhost:8080/api/income", {
-            method: "GET",
-            headers: {
-                Authorization: `Bearer ${session.access_token}`
-            }
-        });
-
-        if (!response.ok) {
-            throw new Error("Failed to fetch incomes");
-        }
-
-        return response.json();
-    };
-
-    /**
-     * Re-fetches incomes and updates the `incomes` state.
-     *
-     * Passed to child components as a callback so the list stays in sync
-     * after an income is created or updated.
-     *
-     * Note: errors are not caught here, so a failed fetch results in an
-     * unhandled promise rejection.
-     */
-    const refreshIncomes = async () => {
-        const data = await getIncomes();
-        setIncomes(data);
-    };
-
-    /**
-     * Loads incomes on mount and whenever `session` changes (e.g. after
-     * login). Errors are logged to the console and the existing list is left
-     * unchanged on failure.
-     */
     useEffect(() => {
-        const fetchIncomes = async () => {
-            try {
-                const data = await getIncomes();
-                setIncomes(data);
-            } catch (error) {
-                console.error("Failed to fetch incomes:", error);
-            }
-        };
+        const controller = new AbortController();
 
-        fetchIncomes();
+        async function fetchIncomes() {
+            if (!session) {
+                setIncomes([]);
+                setLoading(false);
+                return;
+            }
+
+            setLoading(true);
+            setError("");
+
+            try {
+                const response = await fetch("http://localhost:8080/api/income", {
+                    method: "GET",
+                    headers: {
+                        Authorization: `Bearer ${session.access_token}`,
+                    },
+                    signal: controller.signal,
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch incomes.");
+                }
+
+                const data: Income[] = await response.json();
+                setIncomes(data);
+            } catch (err) {
+                if (err instanceof Error && err.name === "AbortError") {
+                    return;
+                }
+
+                setError("Could not load income.");
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        void fetchIncomes();
+
+        return () => controller.abort();
     }, [session]);
 
+    const { dateBounds, dateRangeError } = useDateRangeBounds(
+        dateRange,
+        customStartDate,
+        customEndDate
+    );
+
+    const total = dateRangeError ? 0 : getIncomeTotalForRange(incomes, dateBounds);
+
+    // Create adds the income; edit replaces it with the saved version.
+    const handleIncomeSaved = useCallback((savedIncome: Income) => {
+        setIncomes((previousIncomes) =>
+            previousIncomes.some((income) => income.id === savedIncome.id)
+                ? previousIncomes.map((income) =>
+                      income.id === savedIncome.id ? savedIncome : income
+                  )
+                : [...previousIncomes, savedIncome]
+        );
+    }, []);
+
+    const handleIncomeDeleted = useCallback((incomeId: string) => {
+        setIncomes((previousIncomes) =>
+            previousIncomes.filter((income) => income.id !== incomeId)
+        );
+    }, []);
+
+    const closeDetails = useCallback(() => setIsDetailsOpen(false), []);
+
     return (
-        <div className="income-card">
-            {/* Header: title and button that opens the add-income form */}
-            <div className="income-card-header">
-                <h2>Income</h2>
+        <>
+            {/* The card acts as a button: focusable and activatable with
+                Enter or Space. */}
+            <div
+                className="summary-card income-card"
+                role="button"
+                tabIndex={0}
+                onClick={() => setIsDetailsOpen(true)}
+                onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) {
+                        return;
+                    }
 
-                <button
-                    className="add-income-button"
-                    onClick={() => setShowIncomeForm(true)}
-                >
-                    +
-                </button>
-            </div>
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setIsDetailsOpen(true);
+                    }
+                }}
+            >
+                <div className="summary-card-header">
+                    <h2>Income</h2>
 
-            {/*
-              Modal: full-screen backdrop containing the income form.
-              - Clicking the backdrop closes the form.
-              - Clicks inside the form are stopped from propagating so that
-                interacting with the form does not close it.
-            */}
-            {showIncomeForm && (
-                <div
-                    className="form-backdrop"
-                    onClick={() => setShowIncomeForm(false)}
-                >
-                    <div onClick={(e) => e.stopPropagation()}>
-                        <IncomeForm
-                            onClose={() => setShowIncomeForm(false)}
-                            onIncomeCreated={refreshIncomes}
-                        />
-                    </div>
+                    <CardDateRangeSelect
+                        id="income-date-range"
+                        dateRange={dateRange}
+                        onDateRangeChange={setDateRange}
+                    />
                 </div>
-            )}
 
-            {/* List: empty-state message, or one IncomeItem per income */}
-            <div className="income-list">
-                {incomes.length === 0 ? (
-                    <p>Add an income to get started</p>
-                ) : (
-                    incomes.map((income) => (
-                        <IncomeItem
-                            key={income.id}
-                            income={income}
-                            onIncomeUpdated={refreshIncomes}
-                        />
-                    ))
-                )}
+                <CardCustomDates
+                    dateRange={dateRange}
+                    customStartDate={customStartDate}
+                    customEndDate={customEndDate}
+                    onCustomStartDateChange={setCustomStartDate}
+                    onCustomEndDateChange={setCustomEndDate}
+                />
+
+                <div className="summary-card-total">
+                    {loading ? (
+                        <p></p>
+                    ) : error ? (
+                        <p>{error}</p>
+                    ) : dateRangeError ? (
+                        <p>{formatCurrency(0)}</p>
+                    ) : (
+                        <p>{formatCurrency(total)}</p>
+                    )}
+                </div>
+
+                <p className="summary-card-footer">
+                    {getRangeLabel(dateRange)}
+                    {" · "}View incomes →
+                </p>
             </div>
-        </div>
+
+            {isDetailsOpen && (
+                <IncomeDetailsWindow
+                    incomes={incomes}
+                    loading={loading}
+                    error={error}
+                    onIncomeSaved={handleIncomeSaved}
+                    onIncomeDeleted={handleIncomeDeleted}
+                    dateRange={dateRange}
+                    onDateRangeChange={setDateRange}
+                    customStartDate={customStartDate}
+                    customEndDate={customEndDate}
+                    onCustomStartDateChange={setCustomStartDate}
+                    onCustomEndDateChange={setCustomEndDate}
+                    onClose={closeDetails}
+                />
+            )}
+        </>
     );
 }
 

@@ -1,0 +1,20 @@
+/* Layout and menu come from ExpenseItem.css; these are the income-only bits. */
+.income-item .expense-item-amount {
+    color: #15803d;
+}
+
+.income-item-frequency {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f0fdf4;
+    color: #15803d;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.income-item-received {
+    flex-basis: 100%;
+    color: #374151;
+    font-size: 0.85rem;
+}
