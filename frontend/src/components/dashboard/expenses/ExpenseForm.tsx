@@ -10,7 +10,9 @@ import type {
 import { isUndefinedCategory } from "../../../utils/category";
 import { getTodayDate } from "../../../utils/recurringExpense";
 import { getExpenseType, getExpenseTypeForTab } from "../../../utils/expenseType";
-import CategoryForm from "./CategoryForm";
+import CategoryForm from "../categories/CategoryForm";
+import "../../shared/forms.css";
+import "../../shared/modal.css";
 import "./ExpenseForm.css";
 
 // Dropdown value for the "+ Add Category" action; never submitted as a category.

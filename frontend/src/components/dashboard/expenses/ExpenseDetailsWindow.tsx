@@ -23,6 +23,7 @@ import type { Category } from "../../../types/category";
 import type {Expense, ExpenseDateRange, ExpenseTab } from "../../../types/expense";
 import { getDateBounds } from "../../../utils/expenseDateRange";
 import { getTodayDate } from "../../../utils/recurringExpense";
+import { sumExpenseAmounts } from "../../../utils/expenseTotals";
 import { getExpenseType, getExpenseTypeForTab } from "../../../utils/expenseType";
 import { getCategoryColor } from "../../../utils/categoryColor";
 import {
@@ -31,12 +32,13 @@ import {
     sortCategoriesForTab,
 } from "../../../utils/category";
 import type { CreditCard } from "../../../types/creditCard";
-import ExpenseCategorySection from "./ExpenseCategorySection";
+import ExpenseCategorySection from "../categories/ExpenseCategorySection";
+import "../../shared/modal.css";
 import "./ExpenseDetailsWindow.css";
 import ExpenseForm from "./ExpenseForm";
-import CategoryForm from "./CategoryForm";
-import CreditCardForm from "./CreditCardForm";
-import CreditCardList from "./CreditCardList";
+import CategoryForm from "../categories/CategoryForm";
+import CreditCardForm from "../creditCards/CreditCardForm";
+import CreditCardList from "../creditCards/CreditCardList";
 
 interface ExpenseDetailsWindowProps {
     dateRange: ExpenseDateRange;
@@ -830,13 +832,8 @@ function ExpenseDetailsWindow({
         });
     }, [expenses, activeTab, selectedCreditCard, dateBounds, dateRangeError]);
 
-    // Sum in cents to avoid floating point drift.
     const tabTotal = useMemo(
-        () =>
-            filteredExpenses.reduce(
-                (sum, expense) => sum + Math.round(Number(expense.amount) * 100),
-                0
-            ) / 100,
+        () => sumExpenseAmounts(filteredExpenses),
         [filteredExpenses]
     );
 

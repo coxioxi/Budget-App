@@ -1,7 +1,8 @@
-import type { Income } from "../../../types/Income";
+import type { Income } from "../../../types/income";
 import { useEffect, useRef, useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import IncomeEditForm from "./IncomeEditForm";
+import "../../shared/modal.css";
 
 /**
  * Props for the IncomeItem component.

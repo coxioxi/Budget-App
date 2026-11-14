@@ -1,7 +1,7 @@
 import { useActionMenu } from "../../../hooks/useActionMenu";
 import type { CreditCard } from "../../../types/creditCard";
 import { formatDisplayDate } from "../../../utils/expenseDateRange";
-import "./ExpenseItem.css";
+import "../expenses/ExpenseItem.css";
 import "./CreditCardItem.css";
 
 interface CreditCardItemProps {

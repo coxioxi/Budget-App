@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { UserAuth } from "../context/AuthContext";
 import type { Category } from "../types/category";
-import ExpenseCard from "../components/dashboard/expenseComponents/expenseCard";
-import IncomeCard from "../components/dashboard/incomeComponents/IncomeCard";
+import ExpenseCard from "../components/dashboard/expenses/ExpenseCard";
+import IncomeCard from "../components/dashboard/income/IncomeCard";
 
 const Dashboard = () => {
     const { session } = UserAuth();

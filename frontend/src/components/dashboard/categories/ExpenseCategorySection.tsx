@@ -7,7 +7,8 @@ import type { Expense, ExpenseTab } from "../../../types/expense";
 import { getCategoryColor } from "../../../utils/categoryColor";
 import { useActionMenu } from "../../../hooks/useActionMenu";
 import { isUndefinedCategory } from "../../../utils/category";
-import ExpenseItem from "./ExpenseItem";
+import { formatCurrency, sumExpenseAmounts } from "../../../utils/expenseTotals";
+import ExpenseItem from "../expenses/ExpenseItem";
 import "./ExpenseCategorySection.css";
 
 interface ExpenseCategorySectionProps {
@@ -38,6 +39,10 @@ function ExpenseCategorySection({
 }: ExpenseCategorySectionProps) {
     const { session } = UserAuth();
     const { isMenuOpen, menuRef, toggleMenu, closeMenu } = useActionMenu();
+
+    // `expenses` is already filtered by the window (tab, credit card and date
+    // range), so the total always matches what the section lists.
+    const categoryTotal = sumExpenseAmounts(expenses);
 
     // Only the drag handle starts a drag, so clicking the header, its menu
     // or the expenses inside keeps working as before.
@@ -130,17 +135,30 @@ function ExpenseCategorySection({
                         {category.name}
                     </span>
 
-                    <span
-                        className={`expense-category-chevron ${
-                            isExpanded ? "expanded" : ""
-                        }`}
-                        aria-hidden="true"
-                    >
-                        ▾
+                    <span className="expense-category-summary">
+                        <span
+                            className="expense-category-total"
+                            aria-label={`${formatCurrency(categoryTotal)} spent in ${category.name}`}
+                        >
+                            {"Total: " + formatCurrency(categoryTotal)}
+                        </span>
+
+                        <span
+                            className={`expense-category-chevron ${
+                                isExpanded ? "expanded" : ""
+                            }`}
+                            aria-hidden="true"
+                        >
+                            ▾
+                        </span>
                     </span>
                 </button>
 
-                {!isUndefinedCategory(category) && (
+                {isUndefinedCategory(category) ? (
+                    // No menu for Undefined; keep its space so the totals line
+                    // up with the other categories.
+                    <span className="expense-category-actions-spacer" aria-hidden="true" />
+                ) : (
                     <div
                         className="expense-item-actions expense-category-actions"
                         ref={menuRef}

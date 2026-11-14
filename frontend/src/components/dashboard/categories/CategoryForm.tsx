@@ -5,7 +5,7 @@ import {
     DEFAULT_CATEGORY_COLOR,
     getCategoryColor,
 } from "../../../utils/categoryColor";
-import "./ExpenseForm.css";
+import "../../shared/forms.css";
 import "./CategoryForm.css";
 
 interface CategoryFormProps {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import type { CreditCard, SaveCreditCardRequest } from "../../../types/creditCard";
-import "./ExpenseForm.css";
+import "../../shared/forms.css";
 
 interface CreditCardFormProps {
     onClose: () => void;

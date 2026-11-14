@@ -1,3 +1,4 @@
+/* Form layout shared by the expense, category and credit card forms. */
 
 .expense-form {
     width: 450px;
@@ -125,17 +126,4 @@
     .expense-form-error {
         grid-column: 1;
     }
-}
-
-/* Native <option>s only honor colors and font settings; padding, borders,
-   radius and cursor are ignored by browsers. */
-.expense-form option.expense-form-add-category-option {
-    background: #2563eb;
-    color: #ffffff;
-    font-weight: 600;
-}
-
-.expense-form option.expense-form-add-category-option:hover,
-.expense-form option.expense-form-add-category-option:checked {
-    background: #1d4ed8;
 }

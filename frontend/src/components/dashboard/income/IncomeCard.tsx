@@ -1,8 +1,9 @@
-import type { Income } from "../../../types/Income";
+import type { Income } from "../../../types/income";
 import { UserAuth } from "../../../context/AuthContext";
 import { useEffect, useState } from "react";
 import IncomeItem from "./IncomeItem";
 import IncomeForm from "./IncomeForm";
+import "../../shared/modal.css";
 import "./IncomeCard.css";
 
 /**
