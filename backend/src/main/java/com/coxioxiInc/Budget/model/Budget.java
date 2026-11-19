@@ -4,6 +4,7 @@ import com.coxioxiInc.Budget.enums.BudgetPeriod;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -30,6 +31,8 @@ public class Budget {
     private String name;
 
     private BudgetPeriod period;
+
+    private LocalDate startDate;
 
     public UUID getId() {
         return id;
@@ -73,5 +76,13 @@ public class Budget {
 
     public void setPeriod(BudgetPeriod period) {
         this.period = period;
+    }
+
+    public LocalDate getStartDate() {
+        return startDate;
+    }
+
+    public void setStartDate(LocalDate startDate) {
+        this.startDate = startDate;
     }
 }

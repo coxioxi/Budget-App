@@ -23,9 +23,8 @@ public class BudgetService {
 
         if(request.getCategory().getId() != null && existingBudget.isPresent()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This budget already exists");
-        } else if (existingBudget.isPresent()){
-            if (request.getPeriod().equals(existingBudget.get().getPeriod()))
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A budget for this time period already exists");
+        } else if (request.getCategory().getId() == null && existingBudget.isPresent()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A budget without a category already exists");
         }
 
         Budget budget = new Budget();
@@ -33,6 +32,28 @@ public class BudgetService {
         budget.setName(request.getName());
         budget.setName(request.getName());
         budget.setPeriod(request.getPeriod());
+        budget.setStartDate(request.getStartDate());
+        budget.setCategory(request.getCategory());
+        budget.setAmountLimit(request.getAmountLimit());
+
+        return budgetRepository.save(budget);
+    }
+
+    public Budget updateBudget(UUID userId, UUID budgetId, SaveBudgetRequest request) {
+        Optional<Budget> existingBudget = budgetRepository.findByCategoryIdAndUserId(request.getCategory().getId(), userId);
+
+        if(request.getCategory().getId() != null && existingBudget.isPresent()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This category is already taken");
+        } else if (request.getCategory().getId() == null && existingBudget.isPresent()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A budget without a category already exists");
+        }
+
+        Budget budget = budgetRepository.findByIdAndUserId(budgetId, userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Budget not found"));
+
+        budget.setName(request.getName());
+        budget.setName(request.getName());
+        budget.setPeriod(request.getPeriod());
+        budget.setStartDate(request.getStartDate());
         budget.setCategory(request.getCategory());
         budget.setAmountLimit(request.getAmountLimit());
 

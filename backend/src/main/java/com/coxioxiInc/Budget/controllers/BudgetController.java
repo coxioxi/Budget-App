@@ -24,6 +24,13 @@ public class BudgetController {
         return budgetService.createBudget(userId, request);
     }
 
+    @PatchMapping("/{budgetId}")
+    public Budget updateBudget(@PathVariable UUID budgetId, @RequestBody SaveBudgetRequest request, Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+
+        return budgetService.updateBudget(userId, budgetId, request);
+    }
+
     @GetMapping
     public List<Budget> getBudgets(Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());

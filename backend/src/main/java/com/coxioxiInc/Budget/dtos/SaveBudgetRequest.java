@@ -4,6 +4,7 @@ import com.coxioxiInc.Budget.enums.BudgetPeriod;
 import com.coxioxiInc.Budget.model.Category;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 public class SaveBudgetRequest {
@@ -12,6 +13,7 @@ public class SaveBudgetRequest {
     private BigDecimal amountLimit;
     private String name;
     private BudgetPeriod period;
+    private LocalDate startDate;
 
     public UUID getUserId() {return userId;}
 
@@ -47,5 +49,13 @@ public class SaveBudgetRequest {
 
     public void setPeriod(BudgetPeriod period) {
         this.period = period;
+    }
+
+    public LocalDate getStartDate() {
+        return startDate;
+    }
+
+    public void setStartDate(LocalDate startDate) {
+        this.startDate = startDate;
     }
 }
