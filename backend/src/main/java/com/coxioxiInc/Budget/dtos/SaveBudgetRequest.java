@@ -14,6 +14,16 @@ public class SaveBudgetRequest {
     private String name;
     private BudgetPeriod period;
     private LocalDate startDate;
+    private boolean active;
+
+    public SaveBudgetRequest(Category category, BigDecimal amountLimit, String name, BudgetPeriod period, LocalDate startDate, boolean active) {
+        this.category = category;
+        this.amountLimit = amountLimit;
+        this.name = name;
+        this.period = period;
+        this.startDate = startDate;
+        this.active = active;
+    }
 
     public UUID getUserId() {return userId;}
 
@@ -57,5 +67,13 @@ public class SaveBudgetRequest {
 
     public void setStartDate(LocalDate startDate) {
         this.startDate = startDate;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 }

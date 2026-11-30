@@ -17,5 +17,8 @@ public interface BudgetRepository extends JpaRepository<Budget, UUID> {
 
     Optional<Budget> findByCategoryIdAndUserId(UUID categoryId , UUID userId);
 
-    Optional<Budget> deleteByIdAndUserId(UUID budgetId, UUID userId);
+    // The user's general budget (the one without a category).
+    Optional<Budget> findByUserIdAndCategoryIsNull(UUID userId);
+
+    Optional<Budget> deleteByCategoryIdAndUserId(UUID categoryId, UUID userId);
 }

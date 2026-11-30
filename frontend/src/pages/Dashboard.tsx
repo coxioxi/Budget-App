@@ -4,15 +4,17 @@ import type { Category } from "../types/category";
 import ExpenseCard from "../components/dashboard/expenses/ExpenseCard";
 import CategorySpendingCard from "../components/dashboard/expenses/CategorySpendingCard";
 import IncomeCard from "../components/dashboard/income/IncomeCard";
+import BudgetCard from "../components/dashboard/budgets/BudgetCard";
+import FinanceOverviewCard from "../components/dashboard/overview/FinanceOverviewCard";
 
 const Dashboard = () => {
     const { session } = UserAuth();
 
-    // Bumped when the expense window closes, so the cards that show expense
-    // data reload whatever was added, edited or deleted there.
-    const [expenseDataVersion, setExpenseDataVersion] = useState(0);
-    const handleExpensesChanged = useCallback(
-        () => setExpenseDataVersion((version) => version + 1),
+    // Bumped when any details window closes (expenses, income or budgets), so
+    // the cards and the overview reload whatever was changed there.
+    const [dataVersion, setDataVersion] = useState(0);
+    const handleDataChanged = useCallback(
+        () => setDataVersion((version) => version + 1),
         []
     );
 
@@ -72,17 +74,48 @@ const Dashboard = () => {
             }
         };
 
+        // Every account has one general budget (no category). The endpoint
+        // creates it the first time and returns the existing one after that,
+        // so calling it on each load is safe.
+        const ensureGeneralBudget = async () => {
+            if (!session) return;
+
+            try {
+                const response = await fetch(
+                    "http://localhost:8080/api/budget/general",
+                    {
+                        method: "POST",
+                        headers: {
+                            Authorization: `Bearer ${session.access_token}`,
+                        },
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to create the general budget");
+                }
+            } catch (error) {
+                console.error(
+                    "Error ensuring the general budget exists:",
+                    error
+                );
+            }
+        };
+
         ensureUndefinedCategory();
+        ensureGeneralBudget();
     }, [session]);
 
     return (
         <main>
-            <IncomeCard />
+            <IncomeCard onDetailsClosed={handleDataChanged} />
             <ExpenseCard
-                dataVersion={expenseDataVersion}
-                onDetailsClosed={handleExpensesChanged}
+                dataVersion={dataVersion}
+                onDetailsClosed={handleDataChanged}
             />
-            <CategorySpendingCard dataVersion={expenseDataVersion} />
+            <CategorySpendingCard dataVersion={dataVersion} />
+            <BudgetCard dataVersion={dataVersion} onDetailsClosed={handleDataChanged} />
+            <FinanceOverviewCard dataVersion={dataVersion} />
         </main>
     );
 };

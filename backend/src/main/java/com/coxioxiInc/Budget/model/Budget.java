@@ -22,15 +22,19 @@ public class Budget {
     @Column(name = "userId", nullable = false)
     private UUID userId;
 
+    // The budget for one category, or null for the user's one general budget.
     @ManyToOne
-    @JoinColumn(name="categoryId", nullable = false)
+    @JoinColumn(name="categoryId")
     private Category category;
 
     private BigDecimal amountLimit;
 
     private String name;
 
+    @Enumerated(EnumType.STRING)
     private BudgetPeriod period;
+
+    private boolean active;
 
     private LocalDate startDate;
 
@@ -84,5 +88,13 @@ public class Budget {
 
     public void setStartDate(LocalDate startDate) {
         this.startDate = startDate;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 }

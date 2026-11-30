@@ -3,6 +3,7 @@ package com.coxioxiInc.Budget;
 import com.coxioxiInc.Budget.dtos.SaveCategoryRequest;
 import com.coxioxiInc.Budget.model.Category;
 import com.coxioxiInc.Budget.repositories.CategoryRepository;
+import com.coxioxiInc.Budget.services.BudgetService;
 import com.coxioxiInc.Budget.services.CategoryService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,6 +32,10 @@ class CategoryOrderTests {
 
     @Mock
     private CategoryRepository repository;
+
+    // Creating a category also creates its budget.
+    @Mock
+    private BudgetService budgetService;
 
     @InjectMocks
     private CategoryService service;

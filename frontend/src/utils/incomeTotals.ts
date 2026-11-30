@@ -1,6 +1,6 @@
 import type { DateBounds } from "../hooks/useDateRangeBounds";
 import type { Income, IncomeFrequency } from "../types/income";
-import { formatDate } from "./expenseDateRange";
+import { nthOccurrence } from "./recurringDates";
 import { getTodayDate } from "./recurringExpense";
 
 /*
@@ -9,44 +9,9 @@ import { getTodayDate } from "./recurringExpense";
  * strings, which compare correctly as plain strings.
  */
 
-function toDateParts(date: string) {
-    const [year, month, day] = date.slice(0, 10).split("-").map(Number);
-    return { year, month, day };
-}
-
-function daysInMonth(year: number, month: number): number {
-    // Day 0 of the following month is the last day of `month` (1-based).
-    return new Date(year, month, 0).getDate();
-}
-
-/**
- * The n-th payment date (n = 0 is the start date). Always counted from the
- * start date, so monthly payments don't drift: Jan 31 gives Feb 28, then
- * Mar 31. new Date() rolls overflowing days into the next month, which is
- * what the weekly steps need.
- */
+/** The n-th payment date (n = 0 is the start date); a one-off only has n = 0. */
 function paymentDate(startDate: string, frequency: IncomeFrequency, n: number): string {
-    const { year, month, day } = toDateParts(startDate);
-
-    switch (frequency) {
-        case "WEEKLY":
-            return formatDate(new Date(year, month - 1, day + 7 * n));
-
-        case "BIWEEKLY":
-            return formatDate(new Date(year, month - 1, day + 14 * n));
-
-        case "MONTHLY": {
-            const monthIndex = month - 1 + n;
-            const targetYear = year + Math.floor(monthIndex / 12);
-            const targetMonth = (monthIndex % 12) + 1;
-            const targetDay = Math.min(day, daysInMonth(targetYear, targetMonth));
-            return formatDate(new Date(targetYear, targetMonth - 1, targetDay));
-        }
-
-        case "ONCE":
-        default:
-            return startDate;
-    }
+    return frequency === "ONCE" ? startDate : nthOccurrence(startDate, frequency, n);
 }
 
 /** Payment dates of one income within an inclusive range. */

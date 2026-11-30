@@ -23,7 +23,12 @@ import IncomeDetailsWindow from "./IncomeDetailsWindow";
 import "../../shared/summary-card.css";
 import "./IncomeCard.css";
 
-function IncomeCard() {
+interface IncomeCardProps {
+    // Called when the details window closes, since incomes may have changed there.
+    onDetailsClosed: () => void;
+}
+
+function IncomeCard({ onDetailsClosed }: IncomeCardProps) {
     const { session } = UserAuth();
 
     const [incomes, setIncomes] = useState<Income[]>([]);
@@ -107,7 +112,10 @@ function IncomeCard() {
         );
     }, []);
 
-    const closeDetails = useCallback(() => setIsDetailsOpen(false), []);
+    const closeDetails = useCallback(() => {
+        setIsDetailsOpen(false);
+        onDetailsClosed();
+    }, [onDetailsClosed]);
 
     return (
         <>

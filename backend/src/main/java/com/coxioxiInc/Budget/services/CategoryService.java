@@ -1,5 +1,6 @@
 package com.coxioxiInc.Budget.services;
 
+import com.coxioxiInc.Budget.dtos.SaveBudgetRequest;
 import com.coxioxiInc.Budget.dtos.SaveCategoryRequest;
 import com.coxioxiInc.Budget.model.Category;
 import com.coxioxiInc.Budget.repositories.CategoryRepository;
@@ -21,6 +22,9 @@ public class CategoryService {
     @Autowired
     private CreditCardService creditCardService;
 
+    @Autowired
+    private BudgetService budgetService;
+
     public Category createUserCategory(UUID userId, SaveCategoryRequest request) {
         Optional<Category> existingCategory = repository.findByNameAndUserId(request.getName(), userId);
 
@@ -36,8 +40,12 @@ public class CategoryService {
         // New categories go to the end of the user's list.
         category.setNonFixedDisplayOrder(repository.findMaxNonFixedDisplayOrderByUserId(userId) + 1);
         category.setFixedDisplayOrder(repository.findMaxFixedDisplayOrderByUserId(userId) + 1);
+        Category saved = repository.save(category);
 
-        return repository.save(category);
+        SaveBudgetRequest saveBudgetRequest = new SaveBudgetRequest(category, null, category.getName(), null, null, false);
+        budgetService.createBudget(userId, saveBudgetRequest);
+
+        return saved;
     }
 
     public Category updateCategory(UUID categoryId, UUID userId, SaveCategoryRequest request) {
@@ -101,6 +109,7 @@ public class CategoryService {
     @Transactional
     public void deleteCategory(UUID categoryId, UUID userId) {
         creditCardService.removeCategoryId(userId, categoryId);
+        budgetService.deleteBudget(categoryId, userId);
         repository.deleteByIdAndUserId(categoryId, userId).orElseThrow(() -> new RuntimeException("Category not found"));
     }
 }
