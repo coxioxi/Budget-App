@@ -5,8 +5,8 @@
     align-items: flex-start;
     gap: 12px;
     padding: 14px 12px;
-    border-bottom: 1px solid #e5e7eb;
-    background: #ffffff;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface);
 }
 
 .budget-item:last-child {
@@ -28,7 +28,7 @@
     width: 16px;
     height: 16px;
     margin: 0;
-    accent-color: #2563eb;
+    accent-color: var(--color-accent);
     cursor: pointer;
 }
 
@@ -52,11 +52,11 @@
     height: 12px;
     flex-shrink: 0;
     border-radius: 3px;
-    background: color-mix(in srgb, var(--category-color, #9ca3af) 60%, #ffffff);
+    background: color-mix(in srgb, var(--category-color, #9ca3af) 60%, var(--color-surface));
 }
 
 .budget-item-name {
-    color: #1f2937;
+    color: var(--color-text);
     font-weight: 600;
     overflow-wrap: anywhere;
 }
@@ -64,8 +64,8 @@
 .budget-item-note {
     padding: 1px 8px;
     border-radius: 999px;
-    background: #f3f4f6;
-    color: #6b7280;
+    background: var(--color-surface-muted);
+    color: var(--color-text-muted);
     font-size: 0.75rem;
     font-weight: 600;
 }
@@ -76,7 +76,7 @@
     height: 8px;
     overflow: hidden;
     border-radius: 999px;
-    background: #f3f4f6;
+    background: var(--color-surface-muted);
 }
 
 /* Its color is set inline by getMeterColor(): green, warming through amber
@@ -93,26 +93,26 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 4px 12px;
-    color: #374151;
+    color: var(--color-text-secondary);
     font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
 }
 
 .budget-item-figures strong {
-    color: #111827;
+    color: var(--color-text);
 }
 
 .budget-item-left {
-    color: #6b7280;
+    color: var(--color-text-muted);
 }
 
 .budget-item-alert {
-    color: #b91c1c;
+    color: var(--color-danger-strong);
     font-weight: 600;
 }
 
 .budget-item-period {
-    color: #6b7280;
+    color: var(--color-text-muted);
     font-size: 0.8rem;
 }
 
@@ -121,5 +121,5 @@
     justify-self: start;
     width: 18px;
     height: 18px;
-    accent-color: #2563eb;
+    accent-color: var(--color-accent);
 }

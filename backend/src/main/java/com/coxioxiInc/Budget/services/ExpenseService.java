@@ -131,6 +131,27 @@ public class ExpenseService {
         return expenses;
     }
 
+    /**
+     * Skips an unpaid recurring fixed expense to its next period without
+     * paying it, e.g. when an overdue bill was settled some other way. Like
+     * the automatic roll over, it advances one period along the schedule.
+     *
+     * @throws ResponseStatusException 404 if the expense isn't the user's,
+     *         400 if it isn't a recurring fixed expense with a due date.
+     */
+    public Expense moveToNextCycle(UUID expenseId, UUID userId) {
+        Expense expense = expensesRepository.findByIdAndUserId(expenseId, userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Expense not found"));
+
+        if (!isRecurringFixed(expense) || expense.getDueDate() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only recurring fixed expenses have a next cycle");
+        }
+
+        advanceToNextPeriod(expense);
+
+        return expensesRepository.save(expense);
+    }
+
     public List<Expense> getExpenseByCategory(UUID userId, UUID categoryId) {
         return expensesRepository.findByCategoryId(categoryId, userId);
     }
@@ -174,6 +195,15 @@ public class ExpenseService {
             return false;
         }
 
+        advanceToNextPeriod(expense);
+
+        return true;
+    }
+
+    /** Moves the due date to the next occurrence of the schedule, unpaid. */
+    private static void advanceToNextPeriod(Expense expense) {
+        LocalDate dueDate = expense.getDueDate();
+
         // Expenses saved before the start date existed begin their schedule here.
         LocalDate startDate = expense.getRecurrenceStartDate() != null
                 ? expense.getRecurrenceStartDate()
@@ -182,8 +212,6 @@ public class ExpenseService {
         expense.setRecurrenceStartDate(startDate);
         expense.setDueDate(nextOccurrenceAfter(startDate, expense.getFrequency(), dueDate));
         expense.setPaidDate(null);
-
-        return true;
     }
 
     private static LocalDate nextOccurrenceAfter(LocalDate startDate, ExpenseFrequency frequency, LocalDate after) {

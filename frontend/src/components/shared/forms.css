@@ -9,8 +9,8 @@
     grid-template-columns: 100px 1fr;
     gap: 16px 14px;
 
-    background: white;
-    border: 1px solid #e5e7eb;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
     border-radius: 12px;
 
     box-sizing: border-box;
@@ -23,7 +23,7 @@
     margin: 0 0 8px;
 
     font-size: 24px;
-    color: #222;
+    color: var(--color-text);
 }
 
 .expense-form label {
@@ -31,7 +31,7 @@
 
     font-size: 14px;
     font-weight: 600;
-    color: #444;
+    color: var(--color-text-secondary);
 }
 
 .expense-form input,
@@ -42,27 +42,27 @@
 
     padding: 10px 12px;
 
-    border: 1px solid #ccc;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
 
     font-size: 15px;
     font-family: inherit;
-    color: #222;
-    background: white;
+    color: var(--color-text);
+    background: var(--color-surface);
 
     outline: none;
 }
 
 .expense-form input:focus,
 .expense-form select:focus {
-    border-color: #555;
-    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08);
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
 
 .expense-form input:disabled,
 .expense-form select:disabled {
-    background: #f3f4f6;
-    color: #888;
+    background: var(--color-surface-muted);
+    color: var(--color-text-muted);
     cursor: not-allowed;
 }
 
@@ -75,8 +75,8 @@
     border: none;
     border-radius: 8px;
 
-    background: #222;
-    color: white;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
 
     font-size: 15px;
     font-weight: 600;
@@ -89,7 +89,7 @@
 }
 
 .expense-form button[type="submit"]:hover:not(:disabled) {
-    background: #333;
+    background: var(--color-accent-hover);
 }
 
 .expense-form button[type="submit"]:active:not(:disabled) {
@@ -105,7 +105,7 @@
     grid-column: 1 / -1;
 
     margin: 0;
-    color: #dc2626;
+    color: var(--color-danger);
     font-size: 13px;
     line-height: 1.4;
 }

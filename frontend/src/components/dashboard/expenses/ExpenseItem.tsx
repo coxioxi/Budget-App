@@ -1,4 +1,5 @@
 
+import { useState } from "react";
 import { useActionMenu } from "../../../hooks/useActionMenu";
 import "./ExpenseItem.css";
 import type { Expense, ExpenseTab } from "../../../types/expense";
@@ -11,6 +12,7 @@ interface ExpenseItemProps {
     onEdit?: (expense: Expense) => void;
     onDelete?: (expense: Expense) => void;
     onPaidChange?: (expense: Expense, markAsPaid: boolean) => void;
+    onMoveToNextCycle?: (expense: Expense) => Promise<void>;
     activeTab: ExpenseTab;
 }
 
@@ -27,15 +29,31 @@ function ExpenseItem({
     onEdit,
     onDelete,
     onPaidChange,
+    onMoveToNextCycle,
     activeTab,
 }: ExpenseItemProps) {
     const { isMenuOpen, menuRef, toggleMenu, closeMenu } = useActionMenu();
+    const [isMovingToNextCycle, setIsMovingToNextCycle] = useState(false);
 
     const showDueDate = getExpenseType(expense) !== "NON_FIXED";
-    const showPaidCheckbox = activeTab === "Fixed";
     // Paid status comes straight from paidDate; null (or missing) is unpaid.
     const hasBeenPaid = expense.paidDate != null;
     const overdue = isOverdue(expense);
+    // An overdue bill that repeats can be skipped to its next due date
+    // instead of being paid; one without a frequency has no next cycle.
+    const showNextCycleButton =
+        activeTab === "Fixed" && overdue && expense.frequency != null;
+    const showPaidCheckbox = activeTab === "Fixed" && !showNextCycleButton;
+
+    async function handleMoveToNextCycle() {
+        setIsMovingToNextCycle(true);
+
+        try {
+            await onMoveToNextCycle?.(expense);
+        } finally {
+            setIsMovingToNextCycle(false);
+        }
+    }
 
     function handleEdit() {
         closeMenu();
@@ -63,6 +81,18 @@ function ExpenseItem({
                         onChange={() => handlePaidChange()}
                     />
                 )}
+
+            {showNextCycleButton && (
+                <button
+                    type="button"
+                    className="expense-item-next-cycle-button"
+                    aria-label={`Move ${expense.description} to its next cycle`}
+                    disabled={isMovingToNextCycle}
+                    onClick={handleMoveToNextCycle}
+                >
+                    {isMovingToNextCycle ? "Moving..." : "Move to next cycle"}
+                </button>
+            )}
 
             <div className="expense-item-main">
                 <span className="expense-item-amount">

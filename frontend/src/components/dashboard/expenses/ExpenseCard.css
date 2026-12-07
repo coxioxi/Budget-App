@@ -3,10 +3,10 @@
 .expense-card {
     position: fixed;
     top: 20px;
-    left: 20px;
+    left: calc(var(--sidebar-width) + 20px);
     z-index: 1;
 }
 
 .expense-card .summary-card-total p {
-    color: #dc2626;
+    color: var(--color-danger);
 }

@@ -17,6 +17,7 @@ interface ExpenseCategorySectionProps {
     activeTab: ExpenseTab;
     onExpenseDeleted: () => Promise<void>;
     onPaidChange?: (expense: Expense, markAsPaid: boolean) => void;
+    onMoveToNextCycle?: (expense: Expense) => Promise<void>;
     onEdit?: (expense: Expense) => void;
     onEditCategory?: (category: Category) => void;
     onDeleteCategory?: (category: Category) => void;
@@ -30,6 +31,7 @@ function ExpenseCategorySection({
     expenses,
     activeTab,
     onPaidChange,
+    onMoveToNextCycle,
     onExpenseDeleted,
     onEdit,
     onEditCategory,
@@ -221,6 +223,7 @@ function ExpenseCategorySection({
                                 expense={expense}
                                 activeTab={activeTab}
                                 onPaidChange={onPaidChange}
+                                onMoveToNextCycle={onMoveToNextCycle}
                                 onEdit={onEdit}
                                 onDelete={(selectedExpense) => {
                                     handleDelete(selectedExpense);

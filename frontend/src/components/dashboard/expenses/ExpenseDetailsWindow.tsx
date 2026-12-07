@@ -23,6 +23,7 @@ import type { Category } from "../../../types/category";
 import type {Expense, ExpenseDateRange, ExpenseTab } from "../../../types/expense";
 import { useDateRangeBounds } from "../../../hooks/useDateRangeBounds";
 import { getTodayDate } from "../../../utils/recurringExpense";
+import { getPeriodBounds } from "../../../utils/expenseDateRange";
 import { sumExpenseAmounts } from "../../../utils/expenseTotals";
 import { filterExpensesByDateRange } from "../../../utils/categorySpending";
 import { getExpenseType, getExpenseTypeForTab } from "../../../utils/expenseType";
@@ -709,6 +710,49 @@ function ExpenseDetailsWindow({
     );
 
 
+    // Skips an overdue recurring expense to its next due date, unpaid. The
+    // backend advances it along its schedule.
+    const handleMoveToNextCycle = useCallback(
+        async (expense: Expense): Promise<void> => {
+            if (!session) {
+                return;
+            }
+
+            let savedExpense: Expense;
+
+            try {
+                const response = await fetch(
+                    `http://localhost:8080/api/expense/${expense.id}/next-cycle`,
+                    {
+                        method: "POST",
+                        headers: {
+                            Authorization: `Bearer ${session.access_token}`,
+                        },
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to move expense to its next cycle.");
+                }
+
+                savedExpense = await response.json();
+            } catch (err) {
+                console.error(err);
+                window.alert(
+                    `Could not move "${expense.description}" to its next cycle. Please try again.`
+                );
+                return;
+            }
+
+            setExpenses((previousExpenses) =>
+                previousExpenses.map((currentExpense) =>
+                    currentExpense.id === expense.id ? savedExpense : currentExpense
+                )
+            );
+        },
+        [session]
+    );
+
     useEffect(() => {
         const controller = new AbortController();
 
@@ -760,8 +804,31 @@ function ExpenseDetailsWindow({
                 (!selectedCreditCard || expense.creditCardId === selectedCreditCard.id)
         );
 
-        return filterExpensesByDateRange(viewExpenses, dateBounds);
-    }, [expenses, activeTab, selectedCreditCard, dateBounds, dateRangeError]);
+        if (!dateBounds) {
+            return viewExpenses;
+        }
+
+        // A fixed expense's date is its paid date, so an unpaid one has none.
+        // It goes by its due date instead, over the whole period ("Month" is
+        // the entire month), since a bill due later this month is still owed
+        // this month. Each expense is checked once, so none is listed twice.
+        const dueDateBounds = getPeriodBounds(dateRange) ?? dateBounds;
+
+        return viewExpenses.filter((expense) => {
+            if (getExpenseType(expense) === "FIXED" && !expense.date) {
+                // LocalDate arrives as YYYY-MM-DD, so string comparison is safe.
+                const dueDate = expense.dueDate?.slice(0, 10);
+
+                return (
+                    dueDate !== undefined &&
+                    dueDate >= dueDateBounds.startDate &&
+                    dueDate <= dueDateBounds.endDate
+                );
+            }
+
+            return filterExpensesByDateRange([expense], dateBounds).length > 0;
+        });
+    }, [expenses, activeTab, selectedCreditCard, dateRange, dateBounds, dateRangeError]);
 
     const tabTotal = useMemo(
         () => sumExpenseAmounts(filteredExpenses),
@@ -1055,6 +1122,7 @@ function ExpenseDetailsWindow({
                                             expenses={categoryExpenses}
                                             activeTab={activeTab}
                                             onPaidChange={handlePaidChange}
+                                            onMoveToNextCycle={handleMoveToNextCycle}
                                             onExpenseDeleted={refreshExpenses}
                                             onEdit={setExpenseToEdit}
                                             onEditCategory={setCategoryToEdit}

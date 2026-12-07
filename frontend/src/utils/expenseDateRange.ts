@@ -58,6 +58,37 @@ export function getDateBounds(dateRange: ExpenseDateRange) {
 }
 
 /**
+ * The whole current period for "Week" (Monday to Sunday), "Month" and
+ * "Year", unlike getDateBounds, which stops at today. Used for due dates,
+ * which can be later in the period. null for "All" and "Custom".
+ */
+export function getPeriodBounds(dateRange: ExpenseDateRange) {
+    const today = new Date();
+    const start = new Date(today);
+    const end = new Date(today);
+
+    if (dateRange === "Week") {
+        const daysSinceMonday = (today.getDay() + 6) % 7;
+        start.setDate(today.getDate() - daysSinceMonday);
+        end.setDate(start.getDate() + 6);
+    } else if (dateRange === "Month") {
+        start.setDate(1);
+        // Day 0 of next month is the last day of this month.
+        end.setMonth(today.getMonth() + 1, 0);
+    } else if (dateRange === "Year") {
+        start.setMonth(0, 1);
+        end.setMonth(11, 31);
+    } else {
+        return null;
+    }
+
+    return {
+        startDate: formatDate(start),
+        endDate: formatDate(end),
+    };
+}
+
+/**
  * Formats a "YYYY-MM-DD" date for display, like "Nov 5, 2026". Parsed as a
  * local date so it can't shift by a day; unparseable input is returned as is.
  */

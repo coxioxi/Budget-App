@@ -3,7 +3,7 @@
 .category-spending-card {
     position: fixed;
     top: 290px;
-    left: 20px;
+    left: calc(var(--sidebar-width) + 20px);
     z-index: 1;
 
     height: 470px;
@@ -13,7 +13,7 @@
 }
 
 .category-spending-card:hover {
-    border-color: #e5e7eb;
+    border-color: var(--color-border);
     box-shadow: none;
 }
 
@@ -48,9 +48,9 @@
 /* Slices and list squares use the category color softened with white, the
    same blend the category sections use, so the colors read the same. */
 .category-spending-slice {
-    fill: color-mix(in srgb, var(--category-color, #9ca3af) 60%, #ffffff);
+    fill: color-mix(in srgb, var(--category-color, #9ca3af) 60%, var(--color-surface));
     /* A 2px card-colored gap between slices. */
-    stroke: #ffffff;
+    stroke: var(--color-surface);
     stroke-width: 2px;
     stroke-linejoin: round;
     transition: opacity 0.15s ease;
@@ -76,14 +76,14 @@
 .category-spending-center-label {
     max-width: 100%;
     overflow: hidden;
-    color: #6b7280;
+    color: var(--color-text-muted);
     font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .category-spending-center-amount {
-    color: #111827;
+    color: var(--color-text);
     font-size: 17px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -107,18 +107,18 @@
     gap: 10px;
     padding: 6px 8px;
     border-radius: 6px;
-    color: #374151;
+    color: var(--color-text-secondary);
     font-size: 13px;
     outline: none;
 }
 
 .category-spending-row.active,
 .category-spending-row:focus-visible {
-    background: #f3f4f6;
+    background: var(--color-surface-muted);
 }
 
 .category-spending-swatch {
-    background: color-mix(in srgb, var(--category-color, #9ca3af) 60%, #ffffff);
+    background: color-mix(in srgb, var(--category-color, #9ca3af) 60%, var(--color-surface));
     width: 12px;
     height: 12px;
     border-radius: 3px;
@@ -132,13 +132,13 @@
 }
 
 .category-spending-amount {
-    color: #111827;
+    color: var(--color-text);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 
 .category-spending-share {
-    color: #6b7280;
+    color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
     text-align: right;
 }
@@ -149,7 +149,7 @@
     align-items: center;
     justify-content: center;
     margin: 0;
-    color: #6b7280;
+    color: var(--color-text-muted);
     font-size: 14px;
     text-align: center;
 }

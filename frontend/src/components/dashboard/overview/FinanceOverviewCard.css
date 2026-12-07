@@ -5,7 +5,7 @@
     top: 20px;
     right: 20px;
     bottom: 20px;
-    left: 760px;
+    left: calc(var(--sidebar-width) + 760px);
     z-index: 1;
 
     width: auto;
@@ -17,7 +17,7 @@
 }
 
 .finance-overview-card:hover {
-    border-color: #e5e7eb;
+    border-color: var(--color-border);
     box-shadow: none;
 }
 
@@ -43,10 +43,10 @@
     margin-left: auto;
     max-width: 120px;
     padding: 7px 10px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
-    background: #f9fafb;
-    color: #374151;
+    background: var(--color-surface-subtle);
+    color: var(--color-text-secondary);
     font-size: 13px;
     cursor: pointer;
 }
@@ -63,7 +63,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    color: #374151;
+    color: var(--color-text-secondary);
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
@@ -73,7 +73,7 @@
     width: 15px;
     height: 15px;
     margin: 0;
-    accent-color: #374151;
+    accent-color: var(--color-text-secondary);
     cursor: pointer;
 }
 
@@ -102,29 +102,29 @@
 }
 
 .finance-overview-totals dt {
-    color: #6b7280;
+    color: var(--color-text-muted);
     font-size: 12px;
 }
 
 .finance-overview-totals dd {
     margin: 2px 0 0;
-    color: #111827;
+    color: var(--color-text);
     font-size: 20px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
 
 .finance-overview-totals dd.positive {
-    color: #15803d;
+    color: var(--color-success);
 }
 
 .finance-overview-totals dd.negative {
-    color: #b91c1c;
+    color: var(--color-danger-strong);
 }
 
 .finance-overview-range {
     margin-left: auto;
-    color: #6b7280;
+    color: var(--color-text-muted);
     font-size: 13px;
 }
 
@@ -143,23 +143,23 @@
 }
 
 .finance-overview-grid {
-    stroke: #f3f4f6;
+    stroke: var(--color-surface-muted);
     stroke-width: 1;
 }
 
 .finance-overview-baseline {
-    stroke: #d1d5db;
+    stroke: var(--color-border-strong);
     stroke-width: 1;
 }
 
 .finance-overview-axis {
-    fill: #6b7280;
+    fill: var(--color-text-muted);
     font-size: 11px;
     font-variant-numeric: tabular-nums;
 }
 
 .finance-overview-hover {
-    fill: #f3f4f6;
+    fill: var(--color-surface-muted);
 }
 
 .finance-overview-budget {
@@ -176,7 +176,7 @@
     justify-content: center;
     height: 100%;
     margin: 0;
-    color: #6b7280;
+    color: var(--color-text-muted);
     font-size: 14px;
     text-align: center;
 }
@@ -190,18 +190,18 @@
     gap: 4px;
     min-width: 180px;
     padding: 10px 12px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--color-surface);
     box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
-    color: #374151;
+    color: var(--color-text-secondary);
     font-size: 13px;
     pointer-events: none;
     transform: translateX(-50%);
 }
 
 .finance-overview-tooltip strong {
-    color: #111827;
+    color: var(--color-text);
 }
 
 .finance-overview-tooltip-row {
@@ -213,7 +213,7 @@
 .finance-overview-tooltip-value {
     margin-left: auto;
     padding-left: 16px;
-    color: #111827;
+    color: var(--color-text);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
@@ -221,7 +221,7 @@
 .finance-overview-tooltip-note {
     margin-top: 2px;
     padding-top: 6px;
-    border-top: 1px solid #f3f4f6;
-    color: #6b7280;
+    border-top: 1px solid var(--color-surface-muted);
+    color: var(--color-text-muted);
     font-size: 12px;
 }

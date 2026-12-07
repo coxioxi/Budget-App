@@ -33,6 +33,13 @@ public class ExpenseController {
         return service.updateExpense(expenseId, userId, request, resolveToday(today));
     }
 
+    @PostMapping("/{expenseId}/next-cycle")
+    public Expense moveToNextCycle(@PathVariable UUID expenseId, Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+
+        return service.moveToNextCycle(expenseId, userId);
+    }
+
     @GetMapping
     public List<Expense> getAllExpenses(@RequestParam(required = false) LocalDate today, Authentication authentication){
         UUID userId = UUID.fromString(authentication.getName());

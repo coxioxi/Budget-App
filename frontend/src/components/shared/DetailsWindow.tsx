@@ -7,13 +7,15 @@ interface DetailsWindowProps {
     children: ReactNode;
     // Return true to leave Escape alone, e.g. while it cancels a drag.
     ignoreEscape?: (event: KeyboardEvent) => boolean;
+    // Extra class on the backdrop, for windows that size or place themselves differently.
+    className?: string;
 }
 
 /**
  * The large pop-up window a dashboard card opens. Clicking the backdrop or
  * pressing Escape closes it; the content scrolls inside a fixed height.
  */
-function DetailsWindow({ ariaLabel, onClose, children, ignoreEscape }: DetailsWindowProps) {
+function DetailsWindow({ ariaLabel, onClose, children, ignoreEscape, className }: DetailsWindowProps) {
     useEffect(() => {
         function handleKeyDown(event: KeyboardEvent) {
             if (event.key === "Escape" && !ignoreEscape?.(event)) {
@@ -30,7 +32,7 @@ function DetailsWindow({ ariaLabel, onClose, children, ignoreEscape }: DetailsWi
 
     return (
         <div
-            className="details-overlay"
+            className={className ? `details-overlay ${className}` : "details-overlay"}
             onMouseDown={(event) => {
                 // Only clicks directly on the backdrop close the window.
                 if (event.target === event.currentTarget) {

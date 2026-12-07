@@ -17,6 +17,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -176,6 +178,37 @@ class ExpenseRecurrenceTests {
         request.setDueDate(LocalDate.parse("2026-02-15"));
         Expense dueDateEdited = service.updateExpense(UUID.randomUUID(), USER_ID, request, LocalDate.parse("2026-02-10"));
         assertEquals(LocalDate.parse("2026-02-15"), dueDateEdited.getRecurrenceStartDate());
+    }
+
+    @Test
+    void movingAnOverdueExpenseToItsNextCycleKeepsTheSchedule() {
+        Expense stored = fixed(ExpenseFrequency.MONTHLY, "2026-02-28", null);
+        stored.setRecurrenceStartDate(LocalDate.parse("2026-01-31"));
+        when(repository.findByIdAndUserId(any(), any())).thenReturn(Optional.of(stored));
+
+        Expense moved = service.moveToNextCycle(UUID.randomUUID(), USER_ID);
+
+        assertEquals(LocalDate.parse("2026-03-31"), moved.getDueDate());
+        assertEquals(LocalDate.parse("2026-01-31"), moved.getRecurrenceStartDate());
+        assertNull(moved.getPaidDate());
+        verify(repository).save(stored);
+    }
+
+    @Test
+    void onlyRecurringFixedExpensesCanMoveToANextCycle() {
+        Expense noFrequency = fixed(null, "2026-02-28", null);
+        when(repository.findByIdAndUserId(any(), any())).thenReturn(Optional.of(noFrequency));
+
+        ResponseStatusException badRequest = assertThrows(ResponseStatusException.class,
+                () -> service.moveToNextCycle(UUID.randomUUID(), USER_ID));
+        assertEquals(HttpStatus.BAD_REQUEST, badRequest.getStatusCode());
+
+        when(repository.findByIdAndUserId(any(), any())).thenReturn(Optional.empty());
+
+        ResponseStatusException notFound = assertThrows(ResponseStatusException.class,
+                () -> service.moveToNextCycle(UUID.randomUUID(), USER_ID));
+        assertEquals(HttpStatus.NOT_FOUND, notFound.getStatusCode());
+        verify(repository, never()).save(any(Expense.class));
     }
 
     @Test

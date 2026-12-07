@@ -6,6 +6,7 @@ import CategorySpendingCard from "../components/dashboard/expenses/CategorySpend
 import IncomeCard from "../components/dashboard/income/IncomeCard";
 import BudgetCard from "../components/dashboard/budgets/BudgetCard";
 import FinanceOverviewCard from "../components/dashboard/overview/FinanceOverviewCard";
+import Sidebar from "../components/layout/Sidebar";
 
 const Dashboard = () => {
     const { session } = UserAuth();
@@ -108,6 +109,7 @@ const Dashboard = () => {
 
     return (
         <main>
+            <Sidebar />
             <IncomeCard onDetailsClosed={handleDataChanged} />
             <ExpenseCard
                 dataVersion={dataVersion}
