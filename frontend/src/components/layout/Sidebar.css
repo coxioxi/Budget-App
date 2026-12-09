@@ -17,37 +17,49 @@
     transition: width 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
 
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0 14px 4px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+/* Collapsed: too narrow for a row, so the button goes above the avatar. */
+.sidebar.collapsed .sidebar-header {
+    flex-direction: column-reverse;
+    gap: 14px;
+    padding-left: 0;
+}
+
+/* Just the arrow: no border or background. */
 .sidebar-toggle {
-    align-self: flex-end;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: 24px;
+    height: 24px;
     flex-shrink: 0;
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-    background: var(--color-surface-subtle);
-    color: var(--color-text-secondary);
-    font-size: 1.1rem;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: 1rem;
+    line-height: 1;
     cursor: pointer;
 }
 
-.sidebar.collapsed .sidebar-toggle {
-    align-self: center;
-}
-
 .sidebar-toggle:hover {
-    background: var(--color-surface-muted);
+    color: var(--color-text);
 }
 
 .sidebar-user {
     display: flex;
+    flex: 1;
     align-items: center;
     gap: 10px;
     min-width: 0;
-    padding: 10px 4px;
-    border-bottom: 1px solid var(--color-border);
 }
 
 .sidebar-avatar {

@@ -55,26 +55,30 @@ function Sidebar() {
                 className={`sidebar${isCollapsed ? " collapsed" : ""}`}
                 aria-label="Account"
             >
-                <button
-                    type="button"
-                    className="sidebar-toggle"
-                    aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-                    aria-expanded={!isCollapsed}
-                    title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-                    onClick={() => setIsCollapsed((collapsed) => !collapsed)}
-                >
-                    <span aria-hidden="true">{isCollapsed ? "»" : "«"}</span>
-                </button>
+                {/* The user on the left, the collapse button on the right;
+                    stacked when collapsed. */}
+                <div className="sidebar-header">
+                    <div className="sidebar-user" title={email}>
+                        <span className="sidebar-avatar" aria-hidden="true">
+                            {initial}
+                        </span>
 
-                <div className="sidebar-user" title={email}>
-                    <span className="sidebar-avatar" aria-hidden="true">
-                        {initial}
-                    </span>
-
-                    <div className="sidebar-user-text">
-                        <span className="sidebar-user-label">Signed in as</span>
-                        <span className="sidebar-user-email">{email}</span>
+                        <div className="sidebar-user-text">
+                            <span className="sidebar-user-label">Signed in as</span>
+                            <span className="sidebar-user-email">{email}</span>
+                        </div>
                     </div>
+
+                    <button
+                        type="button"
+                        className="sidebar-toggle"
+                        aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                        aria-expanded={!isCollapsed}
+                        title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                        onClick={() => setIsCollapsed((collapsed) => !collapsed)}
+                    >
+                        <span aria-hidden="true">{isCollapsed ? "»" : "«"}</span>
+                    </button>
                 </div>
 
                 <nav className="sidebar-actions" aria-label="Account actions">
