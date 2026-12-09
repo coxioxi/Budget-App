@@ -56,7 +56,7 @@ class ExpenseCreditCardTests {
     @BeforeEach
     void setUp() {
         when(expensesRepository.save(any(Expense.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(categoryRepository.findById(any())).thenReturn(Optional.of(new Category()));
+        when(categoryRepository.findByIdAndUserId(any(), eq(USER_ID))).thenReturn(Optional.of(new Category()));
         when(creditCardRepository.findByIdAndUserId(eq(OWN_CARD_ID), eq(USER_ID))).thenReturn(Optional.of(new CreditCard()));
         when(creditCardRepository.findByIdAndUserId(eq(OTHER_CARD_ID), eq(USER_ID))).thenReturn(Optional.empty());
     }

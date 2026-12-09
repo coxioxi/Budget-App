@@ -1,9 +1,12 @@
 package com.coxioxiInc.Budget;
 
+import com.coxioxiInc.Budget.dtos.SaveBudgetRequest;
 import com.coxioxiInc.Budget.dtos.UpdateBudgetRequest;
 import com.coxioxiInc.Budget.enums.BudgetPeriod;
 import com.coxioxiInc.Budget.model.Budget;
+import com.coxioxiInc.Budget.model.Category;
 import com.coxioxiInc.Budget.repositories.BudgetRepository;
+import com.coxioxiInc.Budget.repositories.CategoryRepository;
 import com.coxioxiInc.Budget.services.BudgetService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,6 +37,9 @@ class BudgetServiceTests {
 
     @Mock
     private BudgetRepository budgetRepository;
+
+    @Mock
+    private CategoryRepository categoryRepository;
 
     @InjectMocks
     private BudgetService service;
@@ -149,5 +155,69 @@ class BudgetServiceTests {
         when(budgetRepository.findByIdAndUserId(any(), any())).thenReturn(Optional.empty());
 
         assertRejected(request("100", BudgetPeriod.MONTHLY, "2026-12-01"), HttpStatus.NOT_FOUND);
+    }
+
+    // ---- Create ----------------------------------------------------------
+
+    private static final UUID CATEGORY_ID = UUID.randomUUID();
+
+    /** A create request naming CATEGORY_ID, the way a client would send it. */
+    private static SaveBudgetRequest createRequest(String limit, BudgetPeriod period, String startDate) {
+        Category sent = mock(Category.class);
+        when(sent.getId()).thenReturn(CATEGORY_ID);
+
+        return new SaveBudgetRequest(
+                sent,
+                limit == null ? null : new BigDecimal(limit),
+                "Groceries",
+                period,
+                startDate == null ? null : LocalDate.parse(startDate),
+                true);
+    }
+
+    private void assertCreateRejected(SaveBudgetRequest request, HttpStatus status) {
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> service.createBudget(USER_ID, request));
+
+        assertEquals(status, error.getStatusCode());
+        verify(budgetRepository, never()).save(any());
+    }
+
+    @Test
+    void creatingUsesYourOwnStoredCategory() {
+        Category own = new Category();
+        when(categoryRepository.findByIdAndUserId(eq(CATEGORY_ID), eq(USER_ID))).thenReturn(Optional.of(own));
+        when(budgetRepository.save(any(Budget.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Budget created = service.createBudget(USER_ID, createRequest("200", BudgetPeriod.MONTHLY, "2026-12-01"));
+
+        // The stored category, never the object the client sent.
+        assertSame(own, created.getCategory());
+        assertEquals(USER_ID, created.getUserId());
+        assertEquals(0, new BigDecimal("200").compareTo(created.getAmountLimit()));
+    }
+
+    @Test
+    void creatingOnSomeoneElsesCategoryIsNotFound() {
+        when(categoryRepository.findByIdAndUserId(eq(CATEGORY_ID), eq(USER_ID))).thenReturn(Optional.empty());
+
+        assertCreateRejected(createRequest(null, null, null), HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void creatingWithoutACategoryIsRejected() {
+        SaveBudgetRequest request = new SaveBudgetRequest(null, null, "Extra", null, null, false);
+
+        assertCreateRejected(request, HttpStatus.BAD_REQUEST);
+        verifyNoInteractions(categoryRepository);
+    }
+
+    @Test
+    void creatingFollowsTheSameRulesAsUpdating() {
+        when(categoryRepository.findByIdAndUserId(any(), any())).thenReturn(Optional.of(new Category()));
+
+        assertCreateRejected(createRequest("0", BudgetPeriod.MONTHLY, "2026-12-01"), HttpStatus.BAD_REQUEST);
+        assertCreateRejected(createRequest("100", null, null), HttpStatus.BAD_REQUEST);
+        assertCreateRejected(createRequest(null, BudgetPeriod.MONTHLY, null), HttpStatus.BAD_REQUEST);
     }
 }

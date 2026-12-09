@@ -19,7 +19,7 @@ public interface ExpensesRepository extends JpaRepository<Expense, UUID> {
 
     List<Expense> findAllByUserId(UUID userId);
 
-    List<Expense> findByCategoryId(UUID category, UUID userId);
+    List<Expense> findByCategoryIdAndUserId(UUID category, UUID userId);
 
     @Query("""
     SELECT COALESCE(SUM(e.amount), 0)

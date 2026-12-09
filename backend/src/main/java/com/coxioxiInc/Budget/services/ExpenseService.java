@@ -36,7 +36,7 @@ public class ExpenseService {
     public Expense createExpense(UUID userId, SaveExpenseRequest request) {
         Expense expense = new Expense();
 
-        Category category = categoryRepository.findById(request.getCategoryId())
+        Category category = categoryRepository.findByIdAndUserId(request.getCategoryId(), userId)
                 .orElseThrow(() -> new RuntimeException("Category not found"));
 
         expense.setUserId(userId);
@@ -63,7 +63,7 @@ public class ExpenseService {
                 || expense.getFrequency() != request.getFrequency()
                 || expense.getRecurrenceStartDate() == null;
 
-        Category category = categoryRepository.findById(request.getCategoryId())
+        Category category = categoryRepository.findByIdAndUserId(request.getCategoryId(), userId)
                 .orElseThrow(() -> new RuntimeException("Category not found"));
 
         expense.setUserId(userId);
@@ -153,7 +153,7 @@ public class ExpenseService {
     }
 
     public List<Expense> getExpenseByCategory(UUID userId, UUID categoryId) {
-        return expensesRepository.findByCategoryId(categoryId, userId);
+        return expensesRepository.findByCategoryIdAndUserId(categoryId, userId);
     }
 
     public BigDecimal getTotalExpenseAmount(UUID userId) {

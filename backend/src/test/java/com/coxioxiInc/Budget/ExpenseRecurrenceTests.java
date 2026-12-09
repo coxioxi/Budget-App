@@ -51,7 +51,7 @@ class ExpenseRecurrenceTests {
     @BeforeEach
     void setUp() {
         when(repository.save(any(Expense.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(categoryRepository.findById(any())).thenReturn(Optional.of(category));
+        when(categoryRepository.findByIdAndUserId(any(), eq(USER_ID))).thenReturn(Optional.of(category));
     }
 
     private static Expense fixed(ExpenseFrequency frequency, String dueDate, String paidDate) {
@@ -157,6 +157,19 @@ class ExpenseRecurrenceTests {
         request.setDueDate(LocalDate.parse("2026-01-31"));
 
         assertEquals(LocalDate.parse("2026-01-31"), service.createExpense(USER_ID, request).getRecurrenceStartDate());
+    }
+
+    @Test
+    void anExpenseCannotUseSomeoneElsesCategory() {
+        UUID otherUser = UUID.randomUUID();
+        when(categoryRepository.findByIdAndUserId(any(), eq(otherUser))).thenReturn(Optional.empty());
+
+        SaveExpenseRequest request = new SaveExpenseRequest();
+        request.setCategoryId(UUID.randomUUID());
+        request.setExpenseType(ExpenseType.NON_FIXED);
+
+        assertThrows(RuntimeException.class, () -> service.createExpense(otherUser, request));
+        verify(repository, never()).save(any(Expense.class));
     }
 
     @Test
