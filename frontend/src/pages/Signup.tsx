@@ -3,9 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { UserAuth } from "../context/AuthContext";
 import AuthLayout from "../components/auth/AuthLayout";
 import PasswordField from "../components/auth/PasswordField";
-
-// Supabase's default minimum password length.
-const MIN_PASSWORD_LENGTH = 6;
+import { MIN_PASSWORD_LENGTH } from "../components/auth/passwordRules";
 
 // signUpNewUser returns either a message or Supabase's error object.
 function getErrorMessage(error: unknown): string {

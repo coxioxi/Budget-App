@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import AuthLayout from "../components/auth/AuthLayout";
+import { MailIcon } from "../components/auth/icons";
 
 const VerifyEmail = () => {
     // Sign up passes the address along; opened directly, there's none.
@@ -10,12 +11,7 @@ const VerifyEmail = () => {
     return (
         <AuthLayout
             title="Check your email"
-            icon={
-                <svg viewBox="0 0 24 24">
-                    <rect x="3" y="5" width="18" height="14" rx="2" />
-                    <path d="M3 7l9 6 9-6" />
-                </svg>
-            }
+            icon={<MailIcon />}
             subtitle={
                 email ? (
                     <>

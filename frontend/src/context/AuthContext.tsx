@@ -29,6 +29,12 @@ type AuthContextType = {
     }>;
 
     signOut: () => Promise<void>;
+
+    // Emails a password reset link that opens /reset-password.
+    requestPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
+
+    // Sets a new password for the signed-in user (after following the link).
+    updatePassword: (password: string) => Promise<{ success: boolean; error?: string }>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -46,7 +52,10 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
             email,
             password,
             options: {
-                emailRedirectTo: "http://localhost:5173/dashboard",
+                // Back to the site the user signed up on (localhost while
+                // developing, the live address once deployed). Supabase only
+                // allows addresses listed under Auth > URL Configuration.
+                emailRedirectTo: `${window.location.origin}/dashboard`,
             },
         });
 
@@ -114,8 +123,47 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
+    // Password reset
+    const requestPasswordReset = async (email: string) => {
+        try {
+            const { error } = await supabase.auth.resetPasswordForEmail(email, {
+                // Like the sign-up link: back to this site, which must be listed
+                // under Auth > URL Configuration in Supabase.
+                redirectTo: `${window.location.origin}/reset-password`,
+            });
+
+            if (error) {
+                console.error("Error requesting a password reset:", error);
+                return { success: false, error: error.message };
+            }
+
+            return { success: true };
+        } catch (error) {
+            console.error("Error requesting a password reset:", error);
+            return { success: false, error: "An unexpected error occurred." };
+        }
+    };
+
+    const updatePassword = async (password: string) => {
+        try {
+            const { error } = await supabase.auth.updateUser({ password });
+
+            if (error) {
+                console.error("Error updating the password:", error);
+                return { success: false, error: error.message };
+            }
+
+            return { success: true };
+        } catch (error) {
+            console.error("Error updating the password:", error);
+            return { success: false, error: "An unexpected error occurred." };
+        }
+    };
+
     return (
-        <AuthContext.Provider value={{ session, signUpNewUser, signInUser, signOut }}>
+        <AuthContext.Provider
+            value={{ session, signUpNewUser, signInUser, signOut, requestPasswordReset, updatePassword }}
+        >
             {children}
         </AuthContext.Provider>
     );

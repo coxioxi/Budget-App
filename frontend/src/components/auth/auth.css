@@ -304,8 +304,56 @@
     color: var(--color-text);
 }
 
-.auth-secondary-button:hover {
+.auth-secondary-button:hover:not(:disabled) {
     background: var(--color-surface-muted);
+}
+
+.auth-secondary-button:disabled {
+    color: var(--color-text-muted);
+    cursor: default;
+}
+
+/* Links styled as buttons size like the buttons. */
+a.auth-submit,
+a.auth-secondary-button {
+    box-sizing: border-box;
+}
+
+/* Two stacked buttons, e.g. "Send again" and "Back to sign in". */
+.auth-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.auth-actions .auth-submit {
+    margin-top: 0;
+}
+
+/* Label with a link at its right ("Forgot password?"). */
+.auth-label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.auth-link-small {
+    font-size: 0.825rem;
+}
+
+.auth-checking {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: var(--color-text-muted);
+}
+
+/* The spinner on a plain background instead of an accent button. */
+.auth-spinner-muted {
+    border-color: var(--color-border-strong);
+    border-top-color: var(--color-accent);
 }
 
 .auth-spinner {
@@ -414,6 +462,13 @@
     color: var(--color-text-muted);
     font-size: 0.825rem;
     text-align: center;
+}
+
+.auth-note.auth-note-left {
+    margin: 0 0 22px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    text-align: left;
 }
 
 /* ---- Narrow screens: just the card ---------------------------------------- */

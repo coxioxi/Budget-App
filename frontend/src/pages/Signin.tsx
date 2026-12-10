@@ -68,6 +68,15 @@ const Signin = () => {
                 <PasswordField
                     id="signin-password"
                     label="Password"
+                    labelAction={
+                        <Link
+                            to="/forgot-password"
+                            state={{ email }}
+                            className="auth-link auth-link-small"
+                        >
+                            Forgot password?
+                        </Link>
+                    }
                     value={password}
                     onChange={setPassword}
                     autoComplete="current-password"

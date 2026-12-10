@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 interface PasswordFieldProps {
     id: string;
     label: string;
+    // Shown at the right of the label, e.g. a "Forgot password?" link.
+    labelAction?: ReactNode;
     value: string;
     onChange: (value: string) => void;
     autoComplete: "current-password" | "new-password";
@@ -11,13 +13,20 @@ interface PasswordFieldProps {
 }
 
 /** A password input with a Show/Hide button. */
-function PasswordField({ id, label, value, onChange, autoComplete, hint, invalid }: PasswordFieldProps) {
+function PasswordField({ id, label, labelAction, value, onChange, autoComplete, hint, invalid }: PasswordFieldProps) {
     const [isVisible, setIsVisible] = useState(false);
     const hintId = hint ? `${id}-hint` : undefined;
 
     return (
         <div className="auth-field">
-            <label htmlFor={id}>{label}</label>
+            {labelAction ? (
+                <div className="auth-label-row">
+                    <label htmlFor={id}>{label}</label>
+                    {labelAction}
+                </div>
+            ) : (
+                <label htmlFor={id}>{label}</label>
+            )}
 
             <div className="auth-password">
                 <input
