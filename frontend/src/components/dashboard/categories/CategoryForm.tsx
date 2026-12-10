@@ -1,3 +1,4 @@
+import { API_BASE } from "../../../config";
 import { useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import type { Category, HexColor } from "../../../types/category";
@@ -70,8 +71,8 @@ function CategoryForm({
         try {
             const response = await fetch(
                 categoryToEdit
-                    ? `http://localhost:8080/api/category/${categoryToEdit.id}`
-                    : "http://localhost:8080/api/category",
+                    ? `${API_BASE}/api/category/${categoryToEdit.id}`
+                    : `${API_BASE}/api/category`,
                 {
                     method: categoryToEdit ? "PATCH" : "POST",
                     headers: {

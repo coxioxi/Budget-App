@@ -1,5 +1,6 @@
 package com.coxioxiInc.Budget.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -32,12 +33,24 @@ public class SecurityConfig {
                 .build();
     }
 
+    /**
+     * The sites allowed to call the API from a browser: app.cors.allowed-origins
+     * in application.properties, set with the CORS_ALLOWED_ORIGINS environment
+     * variable (comma-separated, e.g. "https://budget.example.com"). Defaults to
+     * the local frontend.
+     */
     @Bean
-    CorsConfigurationSource corsConfigurationSource() {
+    CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.cors.allowed-origins}") List<String> allowedOrigins) {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-                List.of("http://localhost:5173")
+                allowedOrigins.stream()
+                        .map(String::trim)
+                        // "https://site.com/" would never match the browser's Origin header.
+                        .map(origin -> origin.replaceAll("/+$", ""))
+                        .filter(origin -> !origin.isEmpty())
+                        .toList()
         );
 
         configuration.setAllowedMethods(

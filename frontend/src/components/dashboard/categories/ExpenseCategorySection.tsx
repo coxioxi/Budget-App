@@ -1,3 +1,4 @@
+import { API_BASE } from "../../../config";
 import { useCallback } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -76,7 +77,7 @@ function ExpenseCategorySection({
 
             try {
                 const response = await fetch(
-                    `http://localhost:8080/api/expense/${selectedExpense.id}`,
+                    `${API_BASE}/api/expense/${selectedExpense.id}`,
                     {
                         method: "DELETE",
                         headers: {

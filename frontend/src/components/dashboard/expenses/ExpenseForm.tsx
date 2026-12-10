@@ -1,3 +1,4 @@
+import { API_BASE } from "../../../config";
 import { useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import type { Category } from "../../../types/category";
@@ -159,8 +160,8 @@ function ExpenseForm({
         try {
             const response = await fetch(
                 expenseToEdit
-                    ? `http://localhost:8080/api/expense/${expenseToEdit.id}?today=${getTodayDate()}`
-                    : "http://localhost:8080/api/expense",
+                    ? `${API_BASE}/api/expense/${expenseToEdit.id}?today=${getTodayDate()}`
+                    : `${API_BASE}/api/expense`,
                 {
                     method: expenseToEdit ? "PATCH" : "POST",
                     headers: {

@@ -1,3 +1,4 @@
+import { API_BASE } from "../../../config";
 /**
  * CategorySpendingCard.tsx
  *
@@ -107,11 +108,11 @@ function CategorySpendingCard({ dataVersion }: CategorySpendingCardProps) {
             try {
                 const headers = { Authorization: `Bearer ${session.access_token}` };
                 const [expenseResponse, categoryResponse] = await Promise.all([
-                    fetch(`http://localhost:8080/api/expense?today=${getTodayDate()}`, {
+                    fetch(`${API_BASE}/api/expense?today=${getTodayDate()}`, {
                         headers,
                         signal: controller.signal,
                     }),
-                    fetch("http://localhost:8080/api/category", {
+                    fetch(`${API_BASE}/api/category`, {
                         headers,
                         signal: controller.signal,
                     }),

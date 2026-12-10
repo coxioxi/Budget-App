@@ -1,3 +1,4 @@
+import { API_BASE } from "../../../config";
 /**
  * ExpenseCard.tsx
  *
@@ -96,7 +97,7 @@ function ExpenseCard({ dataVersion, onDetailsClosed }: ExpenseCardProps) {
                     return;
                 }
                 const response = await fetch(
-                    `http://localhost:8080/api/expense/total`,
+                    `${API_BASE}/api/expense/total`,
                     {
                         method: "GET",
                         headers: {
@@ -170,7 +171,7 @@ function ExpenseCard({ dataVersion, onDetailsClosed }: ExpenseCardProps) {
                 });
 
                 const response = await fetch(
-                    `http://localhost:8080/api/expense/total/range?${params.toString()}`,
+                    `${API_BASE}/api/expense/total/range?${params.toString()}`,
                     {
                         method: "GET",
                         headers: {

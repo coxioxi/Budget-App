@@ -1,3 +1,4 @@
+import { API_BASE } from "../../../config";
 import type { Budget, UpdateBudgetRequest } from "../../../types/budget";
 
 /**
@@ -10,7 +11,7 @@ export async function saveBudget(
     budgetId: string,
     request: UpdateBudgetRequest
 ): Promise<Budget> {
-    const response = await fetch(`http://localhost:8080/api/budget/${budgetId}`, {
+    const response = await fetch(`${API_BASE}/api/budget/${budgetId}`, {
         method: "PATCH",
         headers: {
             "Content-Type": "application/json",

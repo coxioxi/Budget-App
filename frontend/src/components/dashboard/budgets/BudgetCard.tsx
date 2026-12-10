@@ -1,3 +1,4 @@
+import { API_BASE } from "../../../config";
 /**
  * BudgetCard.tsx
  *
@@ -61,8 +62,8 @@ function BudgetCard({ dataVersion, onDetailsClosed }: BudgetCardProps) {
             try {
                 const headers = { Authorization: `Bearer ${session.access_token}` };
                 const [budgetResponse, expenseResponse] = await Promise.all([
-                    fetch("http://localhost:8080/api/budget", { headers, signal: controller.signal }),
-                    fetch(`http://localhost:8080/api/expense?today=${getTodayDate()}`, {
+                    fetch(`${API_BASE}/api/budget`, { headers, signal: controller.signal }),
+                    fetch(`${API_BASE}/api/expense?today=${getTodayDate()}`, {
                         headers,
                         signal: controller.signal,
                     }),

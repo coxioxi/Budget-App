@@ -1,3 +1,4 @@
+import { API_BASE } from "../../../config";
 import { useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import type { CreditCard, SaveCreditCardRequest } from "../../../types/creditCard";
@@ -66,7 +67,7 @@ function CreditCardForm({
         setIsSubmitting(true);
         try {
             const response = await fetch(
-                "http://localhost:8080/api/creditCard",
+                `${API_BASE}/api/creditCard`,
                 {
                     method: creditCardToEdit ? "PATCH" : "POST",
                     headers: {

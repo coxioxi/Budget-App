@@ -1,4 +1,4 @@
-
+import { API_BASE } from "../../../config";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     closestCenter,
@@ -262,7 +262,7 @@ function ExpenseDetailsWindow({
 
         try {
             const response = await fetch(
-                "http://localhost:8080/api/category/order",
+                `${API_BASE}/api/category/order`,
                 {
                     method: "PUT",
                     headers: {
@@ -332,7 +332,7 @@ function ExpenseDetailsWindow({
 
         try {
             const response = await fetch(
-                "http://localhost:8080/api/creditCard/order",
+                `${API_BASE}/api/creditCard/order`,
                 {
                     method: "PATCH",
                     headers: {
@@ -399,7 +399,7 @@ function ExpenseDetailsWindow({
 
             try {
                 const response = await fetch(
-                    `http://localhost:8080/api/creditCard/${creditCard.id}`,
+                    `${API_BASE}/api/creditCard/${creditCard.id}`,
                     {
                         method: "DELETE",
                         headers: {
@@ -464,7 +464,7 @@ function ExpenseDetailsWindow({
 
             try {
                 const response = await fetch(
-                    `http://localhost:8080/api/category/${category.id}`,
+                    `${API_BASE}/api/category/${category.id}`,
                     {
                         method: "DELETE",
                         headers: {
@@ -507,7 +507,7 @@ function ExpenseDetailsWindow({
 
             try {
                 const response = await fetch(
-                    "http://localhost:8080/api/category",
+                    `${API_BASE}/api/category`,
                     {
                         method: "GET",
                         headers: {
@@ -559,7 +559,7 @@ function ExpenseDetailsWindow({
 
             try {
                 const response = await fetch(
-                    "http://localhost:8080/api/creditCard",
+                    `${API_BASE}/api/creditCard`,
                     {
                         method: "GET",
                         headers: {
@@ -611,7 +611,7 @@ function ExpenseDetailsWindow({
                 // The backend moves paid recurring expenses whose period has
                 // ended to their next period, using the user's local date.
                 const response = await fetch(
-                    `http://localhost:8080/api/expense?today=${getTodayDate()}`,
+                    `${API_BASE}/api/expense?today=${getTodayDate()}`,
                     {
                         method: "GET",
                         headers: {
@@ -661,7 +661,7 @@ function ExpenseDetailsWindow({
             try {
                 // PATCH replaces every field, so send the others unchanged.
                 const response = await fetch(
-                    `http://localhost:8080/api/expense/${expense.id}?today=${today}`,
+                    `${API_BASE}/api/expense/${expense.id}?today=${today}`,
                     {
                         method: "PATCH",
                         headers: {
@@ -722,7 +722,7 @@ function ExpenseDetailsWindow({
 
             try {
                 const response = await fetch(
-                    `http://localhost:8080/api/expense/${expense.id}/next-cycle`,
+                    `${API_BASE}/api/expense/${expense.id}/next-cycle`,
                     {
                         method: "POST",
                         headers: {

@@ -1,3 +1,4 @@
+import { API_BASE } from "../config";
 import { useCallback, useEffect, useState } from "react";
 import { UserAuth } from "../context/AuthContext";
 import type { Category } from "../types/category";
@@ -31,7 +32,7 @@ const Dashboard = () => {
             try {
                 // Fetch the user's existing categories
                 const response = await fetch(
-                    "http://localhost:8080/api/category",
+                    `${API_BASE}/api/category`,
                     { headers }
                 );
 
@@ -50,7 +51,7 @@ const Dashboard = () => {
                 // Create it if it doesn't exist
                 if (!undefinedExists) {
                     const createResponse = await fetch(
-                        "http://localhost:8080/api/category",
+                        `${API_BASE}/api/category`,
                         {
                             method: "POST",
                             headers,
@@ -83,7 +84,7 @@ const Dashboard = () => {
 
             try {
                 const response = await fetch(
-                    "http://localhost:8080/api/budget/general",
+                    `${API_BASE}/api/budget/general`,
                     {
                         method: "POST",
                         headers: {

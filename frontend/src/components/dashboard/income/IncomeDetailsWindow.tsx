@@ -1,3 +1,4 @@
+import { API_BASE } from "../../../config";
 import { useCallback, useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import { useDateRangeBounds } from "../../../hooks/useDateRangeBounds";
@@ -74,7 +75,7 @@ function IncomeDetailsWindow({
 
             try {
                 const response = await fetch(
-                    `http://localhost:8080/api/income/${income.id}`,
+                    `${API_BASE}/api/income/${income.id}`,
                     {
                         method: "DELETE",
                         headers: {

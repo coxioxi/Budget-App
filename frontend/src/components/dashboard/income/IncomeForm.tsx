@@ -1,3 +1,4 @@
+import { API_BASE } from "../../../config";
 import { useState } from "react";
 import { UserAuth } from "../../../context/AuthContext";
 import type { CreateIncomeRequest, Income, IncomeFrequency } from "../../../types/income";
@@ -83,8 +84,8 @@ function IncomeForm({
         try {
             const response = await fetch(
                 incomeToEdit
-                    ? `http://localhost:8080/api/income/${incomeToEdit.id}`
-                    : "http://localhost:8080/api/income",
+                    ? `${API_BASE}/api/income/${incomeToEdit.id}`
+                    : `${API_BASE}/api/income`,
                 {
                     method: incomeToEdit ? "PATCH" : "POST",
                     headers: {

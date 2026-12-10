@@ -1,3 +1,4 @@
+import { API_BASE } from "../../../config";
 /**
  * IncomeCard.tsx
  *
@@ -55,7 +56,7 @@ function IncomeCard({ onDetailsClosed }: IncomeCardProps) {
             setError("");
 
             try {
-                const response = await fetch("http://localhost:8080/api/income", {
+                const response = await fetch(`${API_BASE}/api/income`, {
                     method: "GET",
                     headers: {
                         Authorization: `Bearer ${session.access_token}`,
