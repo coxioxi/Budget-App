@@ -1,0 +1,11 @@
+// Cloudflare Workers config: publish the built site (dist) as static files.
+{
+  "name": "alibudget-app",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Send app routes like /dashboard and /reset-password to index.html,
+    // so react-router handles them instead of Cloudflare returning a 404.
+    "not_found_handling": "single-page-application"
+  }
+}
