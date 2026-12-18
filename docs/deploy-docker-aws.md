@@ -37,7 +37,8 @@ down, and Phase 2 sets an alert so nothing surprises you.
 machine). From there:
 - **[Home server route](#home-server-route-the-0-option)**: run the same
   backend container on a server at home, reachable through a Cloudflare
-  Tunnel, with the frontend on Cloudflare Pages. About $10/year for a domain.
+  Tunnel, with the frontend on Cloudflare (Workers or Pages, both free).
+  About $10/year for a domain.
   Good for a pre-alpha.
 - **AWS route (Phases 2–8)**: the same container on ECS Fargate, for learning
   AWS or once you need it to stay up reliably.
@@ -105,6 +106,13 @@ Notes:
 - `-DskipTests` keeps image builds fast; run the tests separately (Phase 7's
   pipeline does).
 - `MaxRAMPercentage` lets Java size its memory from the container's limit.
+- The file must be named exactly `Dockerfile` (no extension). Compose's
+  `build: ./backend` looks for that name; `Dockerfile.docker` fails with
+  "failed to read dockerfile". A different name needs `dockerfile:` under
+  `build:` in the compose file.
+- `COPY pom.xml .`: the `.` is the destination, the current folder inside the
+  image (`/app`, set by `WORKDIR`). `-q` is Maven's quiet mode; remove it (or
+  use `-X`) when a build fails and you want more detail.
 
 Add `backend/.dockerignore` so the build doesn't upload junk:
 
@@ -165,6 +173,12 @@ dist/
 
 (Ignoring `.env` makes the image depend only on the build arguments you pass.)
 
+Check the names match exactly: the file must be `nginx.conf` because the
+Dockerfile copies `nginx.conf`, and each `ARG` must be spelled like the
+variable the code reads. A misspelled `ARG` (say `VITE_SUPABASE_PLUBISHABLE_KEY`)
+doesn't fail the build: the value is just empty, and the site opens to a blank
+page with a Supabase "key is required" error in the browser console.
+
 ### 1c. Run both with Docker Compose — `docker-compose.yml` at the repo root
 
 ```yaml
@@ -190,13 +204,26 @@ services:
       - "3000:80"
 ```
 
-Compose fills `${…}` from a `.env` file next to it. Create `/.env` at the repo
-root with your real values and **add it to `.gitignore` before saving
-anything in it** (`git check-ignore .env` should print `.env`).
+Compose fills `${…}` from a `.env` file next to it. The repo's root
+`.gitignore` ignores `.env` files in every folder, and `.env.example` lists
+the variables. Make your own copy and fill in the real values:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+`git check-ignore .env` should print `.env`. Ignore rules don't apply to files
+git already tracks: if a `.env` was committed before, untrack it with
+`git rm --cached <path>` (the file stays on disk) and commit.
+
+`docker compose config --quiet` checks the compose file and that every `${…}`
+resolves, without building anything. Then:
 
 ```powershell
 docker compose up --build
 ```
+
+Stop the backend in IntelliJ first, or the container can't use port 8080.
 
 **Check:** open http://localhost:3000, sign in, and see your data. Also add
 `http://localhost:3000/**` to Supabase → Auth → URL Configuration → Redirect
@@ -206,6 +233,16 @@ URLs if you try the email flows here.
 much smaller than the build stage), `docker compose logs backend`,
 `docker exec -it <container> sh`, rebuild after editing only a `.java` file
 and notice the dependency layer comes from cache.
+
+**Linux is case-sensitive, Windows isn't.** Docker builds, Cloudflare and AWS
+all build on Linux, where `Income.tsx` and `income.tsx` are different files.
+If you rename a file only by changing its case on Windows, git doesn't notice
+(`core.ignorecase` is on), so the repo keeps the old name and a Linux build
+fails with "Cannot find module". Rename it through git instead:
+
+```powershell
+git mv -f src/types/Income.tsx src/types/income.tsx
+```
 
 ---
 
@@ -220,7 +257,7 @@ DNS, static hosting with a Git-connected build, and the basics of keeping an
 internet-facing server safe.
 
 ```
- Browser ──HTTPS──► Cloudflare Pages (React app, free)
+ Browser ──HTTPS──► Cloudflare Workers (React app as static files, free)
     │
     └──HTTPS──► api.yourdomain.com ──► Cloudflare ══ tunnel ══► cloudflared ──► backend container
                                                      (outbound from        (both on your home server)
@@ -248,7 +285,14 @@ stay down after a reboot until you log in.
 
 1. Install **Docker Engine** and the **Compose plugin** (Docker's install
    instructions for your distribution), then `sudo systemctl enable docker` so
-   it starts on boot.
+   it starts on boot. To use `docker` without `sudo`, add yourself to the
+   `docker` group and log out and back in:
+   ```bash
+   sudo usermod -aG docker $USER
+   ```
+   Being in that group is effectively root on the server, so add only your
+   own account. Never fix "permission denied … docker.sock" with
+   `chmod 666` on the socket.
 2. **Automatic security updates:** on Ubuntu/Debian,
    `sudo apt install unattended-upgrades` and
    `sudo dpkg-reconfigure --priority=low unattended-upgrades`.
@@ -262,20 +306,71 @@ stay down after a reboot until you log in.
 4. **Keep it apart from your personal devices** if your router can: a guest
    network or separate VLAN for the server. If something ever gets in, it
    can't reach your laptop or phone.
-5. Clone the repo onto the server:
-   `git clone https://github.com/coxioxi/Budget-App.git`
+5. **Clone the repo with a deploy key.** GitHub doesn't accept account
+   passwords for git, so cloning a private repo over HTTPS fails with
+   "Password authentication is not supported". A deploy key is an SSH key
+   that can only read this one repo:
+   ```bash
+   ssh-keygen -t ed25519 -C "olympus deploy key" -f ~/.ssh/budget_app_deploy -N ""
+   cat ~/.ssh/budget_app_deploy.pub
+   ```
+   On GitHub: repo → **Settings → Deploy keys → Add deploy key**, paste the
+   `.pub` line, leave **Allow write access** off. Then on the server:
+   ```bash
+   cat >> ~/.ssh/config <<'EOF'
+   Host github.com
+       IdentityFile ~/.ssh/budget_app_deploy
+       IdentitiesOnly yes
+   EOF
+   chmod 600 ~/.ssh/config
+   cd ~
+   git clone git@github.com:coxioxi/Budget-App.git
+   ```
+   Run it from your home folder, not from inside an existing `Budget-App`
+   folder, or you get `Budget-App/Budget-App`. Afterwards `git pull` needs no
+   password.
+6. **Check that containers can look up names.** If the server uses
+   `systemd-resolved` (`nameserver 127.0.0.53` in `/etc/resolv.conf`) or only
+   gets IPv6 DNS servers from the router, builds can fail with "Temporary
+   failure in name resolution" even though the server itself resolves fine.
+   Test, and if it fails give Docker its own DNS servers:
+   ```bash
+   docker run --rm busybox nslookup repo.maven.apache.org
+   cat /etc/docker/daemon.json 2>/dev/null   # if it exists, add "dns" to it instead
+   echo '{ "dns": ["1.1.1.1", "8.8.8.8"] }' | sudo tee /etc/docker/daemon.json
+   sudo systemctl restart docker
+   ```
+   If that's not enough (for example, the server has no IPv4 route), let the
+   build use the server's own network by adding `network: host` under the
+   backend's `build:` in the compose file (shown in H3).
 
 ### H2. Create the tunnel
 
 1. In the Cloudflare dashboard, go to **Zero Trust → Networks → Tunnels →
    Create a tunnel**, type **Cloudflared**, name it `budget-home`.
-2. Choose **Docker** as the environment. It shows a command containing a long
-   **token**: copy only the token. It's a secret (anyone with it can attach to
-   your tunnel), so it goes in `.env`, never in git.
-3. Add a **public hostname**: subdomain `api`, your domain, service type
-   **HTTP**, URL `backend:8080`. That's the backend container's name inside
-   the Compose network from H3, so requests reach it without any port being
-   published on the server.
+
+   Tunnels are free, and so is the Zero Trust Free plan (up to 50 seats). A
+   seat is someone signing in to Cloudflare Access or WARP, not your app's
+   users, so this setup uses none. Pick the **Free** plan if asked, add no
+   paid add-ons, and don't put Cloudflare Access in front of the API (its
+   login page would break the app's requests).
+2. Choose **Docker** as the environment. It shows a command like
+   `docker run cloudflare/cloudflared:latest tunnel --no-autoupdate run --token eyJ…`.
+   **Don't run it** (the compose file in H3 starts `cloudflared` for you, and
+   a second one outside the compose network can't reach the backend). Copy
+   only the token after `--token`. It's a secret (anyone with it can attach
+   to your tunnel), so it goes in `.env`, never in git.
+3. In the tunnel's **Routes** tab, **Add route → Published application**
+   (older dashboards: **Public hostname**): subdomain `api`, your domain,
+   service type **HTTP**, URL `backend:8080`.
+   - `backend` is the backend container's name inside the Compose network
+     from H3, so requests reach it without any port being published on the
+     server. `localhost` would mean the `cloudflared` container itself.
+   - **HTTP, not HTTPS.** The backend speaks plain HTTP. Visitors still get
+     HTTPS from Cloudflare, and the tunnel is encrypted; only the hop inside
+     your server is HTTP. With HTTPS here, the backend logs
+     `Invalid character found in method name [0x160x030x01…]` (the start of
+     an HTTPS handshake) and Cloudflare shows 502.
 
 ### H3. Run the backend and the tunnel — `docker-compose.home.yml`
 
@@ -309,13 +404,29 @@ services:
 SUPABASE_DB_URL=jdbc:postgresql://<pooler host>:5432/postgres
 SUPABASE_DB_USERNAME=postgres.<project-ref>
 SUPABASE_DB_PASSWORD=...
-CORS_ALLOWED_ORIGINS=https://budget-app.pages.dev
+CORS_ALLOWED_ORIGINS=https://budget-app.<your-subdomain>.workers.dev
 CLOUDFLARE_TUNNEL_TOKEN=...
 ```
 
 Use the Supabase **Session pooler** connection string (Phase 4b explains why);
-it works on any home connection. Set `CORS_ALLOWED_ORIGINS` to your Pages
-address once you have it in H4; a placeholder is fine for now. Then:
+it works on any home connection. The value starts with `jdbc:` exactly once:
+a JDBC-format string copied from Supabase already includes it, so don't add
+another. With
+`jdbc:jdbc:postgresql://…` the backend stops at startup with "Driver
+org.postgresql.Driver claims to not accept jdbcUrl". Set
+`CORS_ALLOWED_ORIGINS` to your frontend's address once you have it in H4; a
+placeholder is fine for now.
+
+If builds can't resolve names (H1 step 6), use this for the backend's
+`build:` instead. It only affects building the image:
+
+```yaml
+    build:
+      context: ./backend
+      network: host
+```
+
+Then:
 
 ```bash
 sudo chmod 600 .env
@@ -323,7 +434,24 @@ docker compose -f docker-compose.home.yml up -d --build
 ```
 
 `restart: unless-stopped` plus Docker starting on boot means both containers
-come back by themselves after a reboot or power cut.
+come back by themselves after a reboot or power cut. After changing `.env`,
+run `up -d` again; `restart` doesn't reload it.
+
+If image downloads fail with `connection reset by peer` between two IPv6
+addresses, the home network's IPv6 is dropping large transfers. Retry first;
+if it keeps happening, turn IPv6 off just for the download (it comes back on
+at the next reboot, or with the same commands set to `0`):
+
+```bash
+sudo sysctl -w net.ipv6.conf.all.disable_ipv6=1
+sudo sysctl -w net.ipv6.conf.default.disable_ipv6=1
+docker compose -f docker-compose.home.yml up -d --build
+sudo sysctl -w net.ipv6.conf.all.disable_ipv6=0
+sudo sysctl -w net.ipv6.conf.default.disable_ipv6=0
+```
+
+Turn it back on afterwards: if the router only hands out IPv6 DNS servers,
+the server can't look anything up without it.
 
 **Check:**
 - `docker compose -f docker-compose.home.yml ps` shows both running.
@@ -332,31 +460,75 @@ come back by themselves after a reboot or power cut.
   `https://api.yourdomain.com/api/expense` returns **401**, meaning the
   request reached your backend and it wants a token.
 
-### H4. Frontend on Cloudflare Pages
+### H4. Frontend on Cloudflare Workers
 
-1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to
-   Git**, pick the repo.
-2. Build settings:
-   - Root directory: `frontend`
+Cloudflare's dashboard now creates a **Worker** when you import a repo. A
+Worker can serve the built site as static files; `frontend/wrangler.jsonc`
+tells it where they are:
+
+```jsonc
+{
+  "name": "budget-app",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
+```
+
+- `"name"` must match the Worker's name in the dashboard (it's the first part
+  of its `*.workers.dev` address). If they differ, a deploy can create or
+  update a different Worker.
+- `"directory": "./dist"` publishes the **built** site. Without this file,
+  Cloudflare publishes the source folder: the page stays white and the console
+  says `Failed to load module script … MIME type of ""` for `main.tsx`.
+- `"not_found_handling"` sends `/dashboard`, `/reset-password` and other app
+  routes to `index.html`, so opening or reloading them works instead of 404.
+
+Steps:
+
+1. Cloudflare dashboard → **Workers & Pages → Create → Import a repository**,
+   pick the repo. It starts a first build straight away, before you can
+   change anything; let it fail and fix the settings next.
+2. Project → **Settings → Build**:
+   - Root directory / Path: `frontend` (otherwise npm can't find
+     `package.json`: `ENOENT … /opt/buildhome/repo/package.json`)
    - Build command: `npm run build`
-   - Output directory: `dist`
-   - Environment variables: `VITE_API_BASE` = `https://api.yourdomain.com`,
-     plus `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (public by
-     design). Set `NODE_VERSION` = `22` if the build complains about Node.
-3. Deploy. You get an address like `https://budget-app.pages.dev`; you can add
-   `app.yourdomain.com` under the project's **Custom domains**.
-4. Browser routing (`/dashboard`, `/reset-password`) works with no extra
-   setup: when a project has no `404.html`, Pages serves `index.html` for
-   unknown paths.
-5. Put the Pages address in the server's `.env` as `CORS_ALLOWED_ORIGINS`
-   (comma-separate it with the custom domain if you added one), then
-   `docker compose -f docker-compose.home.yml up -d` to restart with it.
-6. Supabase → **Auth → URL Configuration**: Site URL = the Pages address; add
-   `<pages address>/**` to Redirect URLs.
+   - Deploy command: `npx wrangler deploy`
+   - Branch: `master`
+   - **Build** variables (not the runtime ones): `VITE_API_BASE` =
+     `https://api.yourdomain.com`, `VITE_SUPABASE_URL`,
+     `VITE_SUPABASE_PUBLISHABLE_KEY` (public by design), `NODE_VERSION` =
+     `22`. Never put the `SUPABASE_DB_*` values here. If these are missing,
+     the build succeeds but the site is a white page with "supabaseUrl is
+     required" in the console.
+3. Start a new build by pushing a commit. A build can't always be retried
+   after its settings change ("cannot retry a build that was created with a
+   seed_repo override"); an empty commit works:
+   ```powershell
+   git commit --allow-empty -m "Rebuild frontend"
+   git push
+   ```
+   A good log shows `vite build`, `✓ built in …`, then `wrangler deploy`
+   uploading files. You get an address like
+   `https://budget-app.<your-subdomain>.workers.dev`; you can add
+   `app.yourdomain.com` under the Worker's **Domains & Routes**.
+4. Put that address in the server's `.env` as `CORS_ALLOWED_ORIGINS` (exactly,
+   no trailing `/`; comma-separate it with a custom domain if you added one),
+   then `docker compose -f docker-compose.home.yml up -d` to restart with it.
+5. Supabase → **Auth → URL Configuration**: Site URL = the frontend address;
+   add `<frontend address>/**` to Redirect URLs.
 
 Every push to `master` now rebuilds the frontend automatically.
 
-**Check:** open the Pages address, sign in, add an expense, reload
+**Using Pages instead** works the same way: Root directory `frontend`, build
+command `npm run build`, output directory `dist`, the same variables under
+**Settings → Variables and Secrets**. Pages needs no `wrangler.jsonc` (it
+may warn about the file and ignore it) and serves `index.html` for unknown
+paths on its own.
+
+**Check:** open the frontend address, sign in, add an expense, reload
 `/dashboard` directly, try a password reset email.
 
 ### H5. Updating the backend
@@ -395,13 +567,24 @@ it later.
 
 | Symptom | Usual cause |
 |---|---|
+| `git clone`: "Password authentication is not supported" | GitHub needs a key or token, not your password; use a deploy key (H1 step 5) |
+| "permission denied … /var/run/docker.sock" | Your user isn't in the `docker` group; `sudo usermod -aG docker $USER`, then log out and back in |
+| Build: "Temporary failure in name resolution" | Containers can't reach the server's DNS; give Docker DNS servers or build with `network: host` (H1 step 6) |
+| Image download: "connection reset by peer" between IPv6 addresses | Flaky home IPv6; retry, or turn IPv6 off just for the download (H3) |
 | Tunnel "Down" or "Inactive" in the dashboard | `tunnel` container not running, or a wrong token; check `docker compose ... logs tunnel` |
-| `api.yourdomain.com` gives Cloudflare error 502 | The public hostname's URL isn't `backend:8080`, or the backend is still starting or crashed; check its logs |
+| `api.yourdomain.com` gives Cloudflare error 502 | Check the backend's logs first. Crashed at startup (see the next rows), still starting, or the route is wrong: it must be **HTTP** with URL `backend:8080` |
+| Backend logs: `Invalid character found in method name [0x160x030x01…]` | The route's service type is HTTPS; change it to HTTP |
+| Backend logs: "claims to not accept jdbcUrl, jdbc:jdbc:…" | `SUPABASE_DB_URL` has `jdbc:` twice; keep one |
 | Error 1033 | The tunnel has no running connector; start the `tunnel` container |
-| Browser CORS error | `CORS_ALLOWED_ORIGINS` doesn't exactly match the Pages address, or the backend wasn't restarted after changing it |
+| Browser CORS error | `CORS_ALLOWED_ORIGINS` doesn't exactly match the frontend's address (no trailing `/`), or the backend wasn't recreated with `up -d` after changing it |
 | Backend logs: connection timeout to Supabase | Using the direct database host; use the Session pooler |
 | Everything down after a power cut | Docker isn't enabled at boot (`sudo systemctl enable docker`), or the server didn't power back on (set "power on after AC loss" in its BIOS if available) |
-| Pages build fails | Root directory isn't `frontend`, or the Node version is too old (`NODE_VERSION` = `22`) |
+| Frontend build: `ENOENT … package.json` | Root directory isn't `frontend` |
+| Frontend build: "Cannot find module" that exists on your PC | The file's case differs in git (Windows ignores case, Linux doesn't); fix with `git mv -f` (Phase 1) |
+| White page, console: `main.tsx` … `MIME type of ""` | The source folder is published instead of `dist`: missing `wrangler.jsonc`, or (Pages) output directory isn't `dist` |
+| White page, console: "supabaseUrl is required" | The `VITE_*` build variables are missing; add them and rebuild |
+| "There is nothing here yet" (404) on `*.workers.dev` | No Worker deployed under that name; check the name in the dashboard and in `wrangler.jsonc` |
+| Old version still showing after a push | The build is still running or failed; check the build log before assuming a cache problem |
 
 **Moving to AWS later:** the backend image and its settings stay the same. Go
 through Phases 2–8, point `VITE_API_BASE` at the new address (or keep
