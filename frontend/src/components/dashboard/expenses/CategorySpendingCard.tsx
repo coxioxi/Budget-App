@@ -91,6 +91,17 @@ function CategorySpendingCard({ dataVersion }: CategorySpendingCardProps) {
     // The category being hovered or focused, shown in the middle of the ring.
     const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
 
+    // A mouse highlights on hover. A finger has no hover, so a tap selects a
+    // category and tapping it again clears it.
+    function hoverCategory(event: React.PointerEvent, categoryId: string | null) {
+        if (event.pointerType === "mouse") setActiveCategoryId(categoryId);
+    }
+
+    function tapCategory(event: React.PointerEvent, categoryId: string) {
+        if (event.pointerType === "mouse") return;
+        setActiveCategoryId((current) => (current === categoryId ? null : categoryId));
+    }
+
     useEffect(() => {
         const controller = new AbortController();
 
@@ -230,8 +241,9 @@ function CategorySpendingCard({ dataVersion }: CategorySpendingCardProps) {
                                         className={`category-spending-slice${
                                             activeCategoryId && !isActive ? " dimmed" : ""
                                         }`}
-                                        onMouseEnter={() => setActiveCategoryId(item.category.id)}
-                                        onMouseLeave={() => setActiveCategoryId(null)}
+                                        onPointerEnter={(event) => hoverCategory(event, item.category.id)}
+                                        onPointerLeave={(event) => hoverCategory(event, null)}
+                                        onPointerDown={(event) => tapCategory(event, item.category.id)}
                                     >
                                         <title>
                                             {`${item.category.name}: ${formatCurrency(item.total)} (${formatShare(item.share)})`}
@@ -274,8 +286,9 @@ function CategorySpendingCard({ dataVersion }: CategorySpendingCardProps) {
                                 className={`category-spending-row${
                                     item.category.id === activeCategoryId ? " active" : ""
                                 }`}
-                                onMouseEnter={() => setActiveCategoryId(item.category.id)}
-                                onMouseLeave={() => setActiveCategoryId(null)}
+                                onPointerEnter={(event) => hoverCategory(event, item.category.id)}
+                                onPointerLeave={(event) => hoverCategory(event, null)}
+                                onPointerDown={(event) => tapCategory(event, item.category.id)}
                                 onFocus={() => setActiveCategoryId(item.category.id)}
                                 onBlur={() => setActiveCategoryId(null)}
                             >

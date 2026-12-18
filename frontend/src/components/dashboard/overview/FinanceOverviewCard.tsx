@@ -361,7 +361,11 @@ function FinanceOverviewCard({ dataVersion }: FinanceOverviewCardProps) {
                             height={size.height}
                             role="img"
                             aria-label={`Income ${formatCurrency(totals.income)}, expenses ${formatCurrency(totals.expenses)} for ${getRangeLabel(dateRange).toLowerCase()}`}
-                            onMouseLeave={() => setHoverIndex(null)}
+                            onPointerLeave={(event) => {
+                                // A finger "leaves" as soon as it lifts, which
+                                // would hide the figures it just tapped.
+                                if (event.pointerType === "mouse") setHoverIndex(null);
+                            }}
                         >
                             {/* Recessive grid and money axis. */}
                             {ticks.map((tick) => (
@@ -453,7 +457,8 @@ function FinanceOverviewCard({ dataVersion }: FinanceOverviewCardProps) {
                                 />
                             )}
 
-                            {/* Hover targets: the whole height of each period. */}
+                            {/* Hover (mouse) and tap (touch) targets: the whole
+                                height of each period. */}
                             {points.map((point, i) => (
                                 <rect
                                     key={point.startDate}
@@ -462,7 +467,12 @@ function FinanceOverviewCard({ dataVersion }: FinanceOverviewCardProps) {
                                     width={slotWidth}
                                     height={plotHeight}
                                     fill="transparent"
-                                    onMouseEnter={() => setHoverIndex(i)}
+                                    onPointerEnter={(event) => {
+                                        if (event.pointerType === "mouse") setHoverIndex(i);
+                                    }}
+                                    onPointerDown={(event) => {
+                                        if (event.pointerType !== "mouse") setHoverIndex(i);
+                                    }}
                                 />
                             ))}
                         </svg>

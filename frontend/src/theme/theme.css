@@ -8,6 +8,8 @@
  */
 :root {
     --sidebar-width: 240px;
+    /* The phone top bar (Sidebar.css); the dashboard leaves room for it. */
+    --topbar-height: 56px;
 
     --color-page: #f3f4f6;
     --color-surface: #ffffff;
@@ -45,4 +47,14 @@ body *:not(svg *) {
     transition-property: background-color, border-color, color, fill, stroke;
     transition-duration: 0.2s;
     transition-timing-function: ease;
+}
+
+/* Phones: iOS zooms into any field whose text is under 16px when it's
+   tapped, which shifts the whole page. */
+@media (max-width: 700px) {
+    input,
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
 }

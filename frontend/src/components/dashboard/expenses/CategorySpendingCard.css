@@ -1,12 +1,8 @@
-/* Look comes from shared/summary-card.css; this places the card under the
-   expense card, makes it taller, and lays out the ring and its list. */
+/* Look comes from shared/summary-card.css; this names its place in the
+   dashboard grid (pages/Dashboard.css, which also sets its height) and lays
+   out the ring and its list. */
 .category-spending-card {
-    position: fixed;
-    top: 290px;
-    left: calc(var(--sidebar-width) + 20px);
-    z-index: 1;
-
-    height: 470px;
+    grid-area: spending;
 
     /* Not clickable, unlike the other summary cards. */
     cursor: default;

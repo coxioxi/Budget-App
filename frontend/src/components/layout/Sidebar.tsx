@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useNavigate } from "react-router-dom";
 import { UserAuth } from "../../context/AuthContext";
 import SettingsWindow from "../settings/SettingsWindow";
@@ -7,6 +7,8 @@ import "./Sidebar.css";
 const COLLAPSED_KEY = "budget-app.sidebar-collapsed";
 const EXPANDED_WIDTH = "240px";
 const COLLAPSED_WIDTH = "64px";
+/* Matches the phone layout in Sidebar.css and pages/Dashboard.css. */
+const PHONE_QUERY = "(max-width: 700px)";
 
 function loadCollapsed(): boolean {
     try {
@@ -16,10 +18,23 @@ function loadCollapsed(): boolean {
     }
 }
 
+function subscribeToPhoneQuery(onChange: () => void) {
+    const query = window.matchMedia(PHONE_QUERY);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+}
+
+function isPhoneWidth() {
+    return window.matchMedia(PHONE_QUERY).matches;
+}
+
 /**
  * The dashboard's left sidebar: who's signed in, Settings and Sign out.
  * Its width is published as --sidebar-width, which the dashboard cards add
  * to their left offset so the sidebar never covers them.
+ *
+ * On phones it becomes a drawer instead: a top bar with a menu button opens
+ * it over the page, always at full width, and the collapse button is hidden.
  */
 function Sidebar() {
     const { session, signOut } = UserAuth();
@@ -27,6 +42,9 @@ function Sidebar() {
 
     const [isCollapsed, setIsCollapsed] = useState(loadCollapsed);
     const [showSettings, setShowSettings] = useState(false);
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const isPhone = useSyncExternalStore(subscribeToPhoneQuery, isPhoneWidth);
+    const isDrawerOpen = isPhone && isMenuOpen;
 
     const email = session?.user.email ?? "";
     const initial = email.charAt(0).toUpperCase() || "?";
@@ -44,15 +62,59 @@ function Sidebar() {
         }
     }, [isCollapsed]);
 
+    // Escape closes the drawer.
+    useEffect(() => {
+        if (!isDrawerOpen) return;
+
+        function handleKeyDown(event: KeyboardEvent) {
+            if (event.key === "Escape") setIsMenuOpen(false);
+        }
+
+        document.addEventListener("keydown", handleKeyDown);
+        return () => document.removeEventListener("keydown", handleKeyDown);
+    }, [isDrawerOpen]);
+
+    function handleOpenSettings() {
+        setIsMenuOpen(false);
+        setShowSettings(true);
+    }
+
     async function handleSignOut() {
+        setIsMenuOpen(false);
         await signOut();
         navigate("/signin");
     }
 
     return (
         <>
+            {/* Phones only (hidden by CSS on wider screens). */}
+            <header className="mobile-topbar">
+                <button
+                    type="button"
+                    className="mobile-menu-button"
+                    aria-label="Open menu"
+                    aria-expanded={isDrawerOpen}
+                    aria-controls="account-sidebar"
+                    onClick={() => setIsMenuOpen(true)}
+                >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+                <span className="mobile-topbar-title">Budget App</span>
+            </header>
+
+            {isDrawerOpen && (
+                <div
+                    className="sidebar-backdrop"
+                    aria-hidden="true"
+                    onClick={() => setIsMenuOpen(false)}
+                />
+            )}
+
             <aside
-                className={`sidebar${isCollapsed ? " collapsed" : ""}`}
+                id="account-sidebar"
+                className={`sidebar${isCollapsed && !isPhone ? " collapsed" : ""}${isDrawerOpen ? " open" : ""}`}
                 aria-label="Account"
             >
                 {/* The user on the left, the collapse button on the right;
@@ -87,7 +149,7 @@ function Sidebar() {
                         className="sidebar-action"
                         aria-label="Settings"
                         title="Settings"
-                        onClick={() => setShowSettings(true)}
+                        onClick={handleOpenSettings}
                     >
                         <svg className="sidebar-action-icon" viewBox="0 0 24 24" aria-hidden="true">
                             <circle cx="12" cy="12" r="3" />

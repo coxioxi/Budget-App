@@ -8,6 +8,7 @@ import IncomeCard from "../components/dashboard/income/IncomeCard";
 import BudgetCard from "../components/dashboard/budgets/BudgetCard";
 import FinanceOverviewCard from "../components/dashboard/overview/FinanceOverviewCard";
 import Sidebar from "../components/layout/Sidebar";
+import "./Dashboard.css";
 
 const Dashboard = () => {
     const { session } = UserAuth();
@@ -109,17 +110,22 @@ const Dashboard = () => {
     }, [session]);
 
     return (
-        <main>
+        <>
             <Sidebar />
-            <IncomeCard onDetailsClosed={handleDataChanged} />
-            <ExpenseCard
-                dataVersion={dataVersion}
-                onDetailsClosed={handleDataChanged}
-            />
-            <CategorySpendingCard dataVersion={dataVersion} />
-            <BudgetCard dataVersion={dataVersion} onDetailsClosed={handleDataChanged} />
-            <FinanceOverviewCard dataVersion={dataVersion} />
-        </main>
+            {/* The cards place themselves by grid area (Dashboard.css). */}
+            <main className="dashboard">
+                <div className="dashboard-grid">
+                    <ExpenseCard
+                        dataVersion={dataVersion}
+                        onDetailsClosed={handleDataChanged}
+                    />
+                    <IncomeCard onDetailsClosed={handleDataChanged} />
+                    <CategorySpendingCard dataVersion={dataVersion} />
+                    <BudgetCard dataVersion={dataVersion} onDetailsClosed={handleDataChanged} />
+                    <FinanceOverviewCard dataVersion={dataVersion} />
+                </div>
+            </main>
+        </>
     );
 };
 

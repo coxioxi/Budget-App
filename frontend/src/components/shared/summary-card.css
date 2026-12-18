@@ -1,11 +1,13 @@
 /* Dashboard summary card (expense and income): title, range selector,
-   total and footer. Each card sets its own position. */
+   total and footer. The dashboard grid (pages/Dashboard.css) places each
+   card and sets its width. */
 
 .summary-card {
     display: flex;
     flex-direction: column;
 
-    width: 350px;
+    width: 100%;
+    min-width: 0;
     height: 250px;
 
     padding: 20px;
@@ -18,13 +20,11 @@
 
     cursor: pointer;
 
-    /* left: the cards slide over when the sidebar collapses or expands. */
     transition: border-color 0.2s ease,
                 background-color 0.2s ease,
                 color 0.2s ease,
                 box-shadow 0.2s ease,
-                transform 0.2s ease,
-                left 0.2s ease;
+                transform 0.2s ease;
 }
 
 .summary-card:hover {
@@ -149,4 +149,11 @@
 
     color: var(--color-text-muted);
     font-size: 13px;
+}
+
+/* Phones: a bigger range select to tap. */
+@media (max-width: 700px) {
+    .summary-card-header select {
+        min-height: 40px;
+    }
 }
